@@ -1,10 +1,19 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-13: JWT Auth + UI + Integration Testing CI/CD
+# Assignment 14: Complete BREAD + CI/CD Pipeline
 # File: .github/workflows/test.yml
 # ----------------------------------------------------------
+# Description:
+# GitHub Actions CI/CD workflow for Assignment 14.
+# Includes:
+#   • Unit + Integration Tests (E2E skipped)
+#   • PostgreSQL service for test database
+#   • Coverage enforcement (>= 90%)
+#   • Trivy security scan
+#   • Docker Hub image build & push
+# ----------------------------------------------------------
 
-name: Assignment 13 - CI/CD Pipeline
+name: Assignment 14 - CI/CD Pipeline
 
 on:
   push:
@@ -19,7 +28,7 @@ permissions:
 jobs:
 
   # --------------------------------------------------------
-  # 1. TEST JOB (Unit + Integration Only — Skip E2E)
+  # 1. TEST JOB (Unit + Integration — Skip E2E)
   # --------------------------------------------------------
   test:
     runs-on: ubuntu-latest
@@ -71,8 +80,12 @@ jobs:
           DATABASE_URL: postgresql://ps_user:ps_password@localhost:5432/calc_m13_db
         run: |
           source venv/bin/activate
-          pytest -m "not e2e" --cov=app --cov-branch --cov-report=term-missing \
-                 --cov-fail-under=90 -v
+          pytest -m "not e2e" \
+                 --cov=app \
+                 --cov-branch \
+                 --cov-report=term-missing \
+                 --cov-fail-under=90 \
+                 -v
 
   # --------------------------------------------------------
   # 2. SECURITY JOB — Trivy Scan
@@ -84,20 +97,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build Docker Image for Scan
-        run: docker build -t module13_app_image:img_m13 .
+      - name: Build Docker Image for Security Scan
+        run: docker build -t module14_app_image:img_m14 .
 
-      - name: Trivy Scan
+      - name: Run Trivy Vulnerability Scan
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: module13_app_image:img_m13
+          image-ref: module14_app_image:img_m14
           format: table
           exit-code: 0
           ignore-unfixed: true
           severity: CRITICAL,HIGH
 
   # --------------------------------------------------------
-  # 3. DEPLOY JOB — Push to Docker Hub
+  # 3. DEPLOY JOB — Push Image to Docker Hub
   # --------------------------------------------------------
   deploy:
     needs: security
@@ -112,7 +125,7 @@ jobs:
       - name: Docker Setup Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Docker Hub Login
+      - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -124,11 +137,11 @@ jobs:
           context: .
           push: true
           tags: |
-            nandanksingh/module13_fastapi_jwt_auth:img_m13
-            nandanksingh/module13_fastapi_jwt_auth:${{ github.sha }}
+            nandanksingh/module14-bread-calculations:img-m14
+            nandanksingh/module14-bread-calculations:${{ github.sha }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=registry,ref=nandanksingh/module13_fastapi_jwt_auth:cache
+          cache-from: type=registry,ref=nandanksingh/module14-bread-calculations:cache
           cache-to: type=inline,mode=max
 
-      - name: Verify Push
-        run: docker pull nandanksingh/module13_fastapi_jwt_auth:img_m13
+      - name: Verify Image Push
+        run: docker pull nandanksingh/module14-bread-calculations:img-m14

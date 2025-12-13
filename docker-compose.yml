@@ -1,10 +1,18 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-13: JWT Authentication + UI + E2E Testing
+# Assignment 14: Complete BREAD Functionality for Calculations
 # File: docker-compose.yml
+#
+# Description:
+# Docker Compose configuration for the Modular FastAPI Calculator.
+# Includes:
+#   • FastAPI application (JWT + BREAD)
+#   • PostgreSQL database
+#   • pgAdmin UI
+#   • Pytest container for CI testing
 # ----------------------------------------------------------
 
-name: fastapi_jwt_project_m13
+name: Modular-FastApi-Calculator
 
 services:
 
@@ -12,19 +20,16 @@ services:
   # FASTAPI APPLICATION
   # --------------------------------------------------------
   app:
-    container_name: m13_fastapi_app
+    container_name: m14_fastapi_app
     build:
       context: .
       dockerfile: Dockerfile
-    image: nandanksingh/module13_fastapi_jwt_auth:img_m13
+    image: nandanksingh/module14-bread-calculations:img-m14
     restart: always
     env_file:
       - .env
     ports:
       - "8000:8000"
-    labels:
-      - "com.docker.desktop.dashboard.portlet.0.title=Swagger UI"
-      - "com.docker.desktop.dashboard.portlet.0.link=http://localhost:8000/docs"
     depends_on:
       db:
         condition: service_healthy
@@ -36,10 +41,10 @@ services:
       - app-network
 
   # --------------------------------------------------------
-  # POSTGRES DATABASE (PERSISTENT)
+  # POSTGRES DATABASE
   # --------------------------------------------------------
   db:
-    container_name: m13_postgres
+    container_name: m14_postgres
     image: postgres:15
     restart: always
     environment:
@@ -59,10 +64,10 @@ services:
       - app-network
 
   # --------------------------------------------------------
-  # PGADMIN (PERSISTENT)
+  # PGADMIN
   # --------------------------------------------------------
   pgadmin:
-    container_name: m13_pgadmin
+    container_name: m14_pgadmin
     image: dpage/pgadmin4
     restart: always
     depends_on:
@@ -79,14 +84,14 @@ services:
       - app-network
 
   # --------------------------------------------------------
-  # PYTEST CONTAINER (INTEGRATION + E2E)
+  # PYTEST (INTEGRATION + UNIT TESTS)
   # --------------------------------------------------------
   tests:
-    container_name: m13_tests_integration
+    container_name: m14_tests
     build:
       context: .
       dockerfile: Dockerfile
-    image: m13_tests_image:img_m13
+    image: m14_tests_image:img-m14
     depends_on:
       db:
         condition: service_healthy
@@ -116,7 +121,7 @@ services:
       - app-network
 
 # ----------------------------------------------------------
-# VOLUMES (PERSISTENCE)
+# VOLUMES
 # ----------------------------------------------------------
 volumes:
   postgres_data:

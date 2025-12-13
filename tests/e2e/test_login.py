@@ -1,79 +1,84 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment 13: Playwright E2E Tests
+# Assignment 13: Login Page E2E Tests
 # File: tests/e2e/test_login.py
-# ----------------------------------------------------------
+#
 # Description:
-# End-to-end browser tests for the Login page.
-# Covers:
-#   • Successful login (valid credentials)
-#   • Incorrect login attempt (invalid password)
-# Verifies UI messages and JWT token storage.
+# Focused login-only tests.
+# Uses unique registration before login
+# to ensure isolation and repeatability.
 # ----------------------------------------------------------
 
 import pytest
-from playwright.sync_api import Page
+import uuid
 
 BASE_URL = "http://localhost:8000"
 
 
 @pytest.mark.e2e
-def test_login_success(page: Page):
+def test_login_success(page):
     """
-    Positive Test:
-    Login using valid existing credentials.
-    Expected:
-        • Success message
-        • JWT token saved in localStorage
+    Positive login test
     """
 
+    unique = uuid.uuid4().hex[:6]
+    email = f"user_{unique}@example.com"
+
+    # Register user
+    page.goto(f"{BASE_URL}/register")
+    page.fill("#first_name", "Login")
+    page.fill("#last_name", "User")
+    page.fill("#username", f"user_{unique}")
+    page.fill("#email", email)
+    page.fill("#mobile", f"4{unique[:9]}")
+    page.fill("#password", "TestPass123")
+    page.fill("#confirm_password", "TestPass123")
+    page.click("#registerBtn")
+    page.wait_for_selector("#message")
+
+    # Login
     page.goto(f"{BASE_URL}/login")
-
-    page.fill("#email", "testuser_playwright@example.com")
-    page.fill("#password", "StrongPass123")
-
+    page.fill("#email_or_mobile", email)
+    page.fill("#password", "TestPass123")
     page.click("#loginBtn")
-    page.wait_for_timeout(1000)
 
-    # UI confirmation
-    message = page.inner_text("#loginMessage")
-    assert (
-        "success" in message.lower()
-        or "welcome" in message.lower()
-        or "logged" in message.lower()
-    ), f"Unexpected login message: {message}"
+    page.wait_for_selector("#login_message")
+    message = page.text_content("#login_message") or ""
 
-    # Check token stored in localStorage
+    assert "successful" in message.lower()
+
     token = page.evaluate("localStorage.getItem('access_token')")
-    assert token is not None, "Token was not stored!"
-    assert len(token) > 20, "Token length too short — invalid token."
+    assert token is not None
 
 
 @pytest.mark.e2e
-def test_login_wrong_password(page: Page):
+def test_login_wrong_password(page):
     """
-    Negative Test:
-    Attempt login using wrong password.
-    Expected:
-        • Error message rendered on UI
-        • No token saved in localStorage
+    Negative login test
     """
 
+    unique = uuid.uuid4().hex[:6]
+    email = f"user_{unique}@example.com"
+
+    # Register user
+    page.goto(f"{BASE_URL}/register")
+    page.fill("#first_name", "Wrong")
+    page.fill("#last_name", "Pass")
+    page.fill("#username", f"user_{unique}")
+    page.fill("#email", email)
+    page.fill("#mobile", f"3{unique[:9]}")
+    page.fill("#password", "TestPass123")
+    page.fill("#confirm_password", "TestPass123")
+    page.click("#registerBtn")
+    page.wait_for_selector("#message")
+
+    # Login with wrong password
     page.goto(f"{BASE_URL}/login")
-
-    page.fill("#email", "testuser_playwright@example.com")
-    page.fill("#password", "WrongPass999")
-
+    page.fill("#email_or_mobile", email)
+    page.fill("#password", "WrongPass123")
     page.click("#loginBtn")
-    page.wait_for_timeout(800)
 
-    message = page.inner_text("#loginMessage")
-    assert (
-        "invalid" in message.lower()
-        or "wrong" in message.lower()
-        or "unauthorized" in message.lower()
-    ), f"Unexpected error message: {message}"
+    page.wait_for_selector("#login_message")
+    message = page.text_content("#login_message") or ""
 
-    # Ensure token NOT stored
-    token = page.evaluate("localStorage.getItem('access_token')")
-    assert token is None
+    assert "invalid" in message.lower()

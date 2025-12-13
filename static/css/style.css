@@ -1,12 +1,13 @@
 /*
     Author: Nandan Kumar
-    Assignment 13: Global Stylesheet
+    Assignment 13 / 14: Global Stylesheet
     File: static/css/style.css
 
     Description:
-    Shared design system for the entire application: background theme,
-    navbar layout, forms, inputs, buttons, dashboard containers, tables,
-    logout page, and utility classes. Ensures consistent UI everywhere.
+    Shared design system for the entire application including
+    background theme, navigation bar, forms, buttons, dashboard
+    layout, tables, modal overlays, and utility styles.
+    Ensures consistent and responsive UI across all pages.
 */
 
 /* ----------------------------------------------------------
@@ -36,28 +37,22 @@
 body {
     margin: 0;
     font-family: "Segoe UI", Arial, sans-serif;
-    background: linear-gradient(135deg,
-            var(--primary-bg1),
-            var(--primary-bg2),
-            var(--primary-bg3),
-            var(--primary-bg4));
+    background: linear-gradient(
+        135deg,
+        var(--primary-bg1),
+        var(--primary-bg2),
+        var(--primary-bg3),
+        var(--primary-bg4)
+    );
     background-size: 200% 200%;
     animation: shiftGradient 9s ease infinite;
     color: var(--white);
 }
 
 @keyframes shiftGradient {
-    0% {
-        background-position: 0% 50%;
-    }
-
-    50% {
-        background-position: 100% 50%;
-    }
-
-    100% {
-        background-position: 0% 50%;
-    }
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
 }
 
 /* ----------------------------------------------------------
@@ -99,7 +94,7 @@ body {
 }
 
 /* ----------------------------------------------------------
-   Centered Glass-Card (Homepage, Login, Register)
+   Centered Glass Card (Home / Login / Register)
 ---------------------------------------------------------- */
 .center-box {
     max-width: 450px;
@@ -130,7 +125,7 @@ select {
     border: none;
     background: var(--input-bg);
     font-size: 17px;
-    transition: 0.20s ease;
+    transition: 0.2s ease;
 }
 
 input:focus,
@@ -167,14 +162,12 @@ button:hover {
     background: var(--button-blue-hover);
 }
 
-/* Compact Buttons */
 .btn-small {
     padding: 8px 14px;
     font-size: 15px;
     width: auto;
 }
 
-/* Delete Button */
 .delete-btn {
     background: #d9534f;
 }
@@ -224,7 +217,7 @@ th {
 }
 
 /* ----------------------------------------------------------
-   Logout Page Box
+   Logout Page
 ---------------------------------------------------------- */
 .logout-box {
     padding: 60px;
@@ -243,10 +236,25 @@ th {
 }
 
 /* ----------------------------------------------------------
+   Modal Overlay (View / Edit Popups)
+---------------------------------------------------------- */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+}
+
+/* ----------------------------------------------------------
    Responsive Adjustments
 ---------------------------------------------------------- */
 @media (max-width: 600px) {
-
     .center-box,
     .dashboard-container {
         width: 90%;

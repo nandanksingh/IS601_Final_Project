@@ -1,7 +1,12 @@
 <!-- ----------------------------------------------------------
      Author: Nandan Kumar
-     Assignment 13: Register Page
+     Assignment 14: Register Page
      File: templates/register.html
+
+     Description:
+     User registration page with client-side validation.
+     Displays success or error messages below the header
+     and submits data to the backend registration endpoint.
 ----------------------------------------------------------- -->
 
 {% extends "base.html" %}
@@ -10,9 +15,7 @@
 <div class="center-box">
     <h2>Create Account</h2>
 
-    <!-- Message containers (required by tests) -->
-    <div id="register_message" class="message"></div>
-    <div id="registerMessage" class="message"></div>
+    <!-- Single message container -->
     <div id="message" class="message"></div>
 
     <!-- Registration fields -->
@@ -34,78 +37,59 @@
 </div>
 
 <script>
-    async function registerUser() {
-        const msgA = document.getElementById("register_message");
-        const msgB = document.getElementById("registerMessage");
-        const msgC = document.getElementById("message");
+async function registerUser() {
+    const msg = document.getElementById("message");
 
-        // Display message in all test-required containers
-        function showMessage(text, color) {
-            [msgA, msgB, msgC].forEach(m => {
-                m.style.color = color;
-                m.textContent = text;
-            });
-        }
+    function showMessage(text, color) {
+        msg.textContent = text;
+        msg.style.color = color;
+    }
 
-        // Collect form data
-        const data = {
-            first_name: first_name.value.trim(),
-            last_name: last_name.value.trim(),
-            username: username.value.trim(),
-            email: email.value.trim(),
-            mobile: mobile.value.trim(),
-            password: password.value,
-            confirm_password: confirm_password.value
-        };
+    const data = {
+        first_name: first_name.value.trim(),
+        last_name: last_name.value.trim(),
+        username: username.value.trim(),
+        email: email.value.trim(),
+        mobile: mobile.value.trim(),
+        password: password.value,
+        confirm_password: confirm_password.value
+    };
 
-        // ----------------------------------------------------------
-        // Playwright Compatibility:
-        // If confirm_password is empty, auto-fill it
-        // (their tests only fill email + password)
-        // ----------------------------------------------------------
-        if (!data.confirm_password) {
-            data.confirm_password = data.password;
-        }
+    // Client-side validation
+    if (data.password !== data.confirm_password) {
+        showMessage("Passwords do not match.", "red");
+        return;
+    }
 
-        // Front-end mismatch validation
-        if (data.password !== data.confirm_password) {
-            showMessage("Passwords do not match.", "red");
+    try {
+        // ✅ CORRECT backend endpoint
+        const res = await fetch("/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+
+        if (!res.ok) {
+            const error =
+                Array.isArray(result.detail)
+                    ? result.detail[0]?.msg
+                    : result.detail || "Registration failed.";
+            showMessage(error, "red");
             return;
         }
 
-        try {
-            const res = await fetch("/auth/register", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(data)
-            });
+        showMessage("Registration successful! Redirecting...", "lightgreen");
 
-            const result = await res.json();
+        setTimeout(() => {
+            window.location.href = "/login";
+        }, 1200);
 
-            if (!res.ok) {
-                let msg = "Registration failed.";
-
-                if (result.detail) {
-                    if (Array.isArray(result.detail) && result.detail[0]?.msg) {
-                        msg = result.detail[0].msg;
-                    } else if (typeof result.detail === "string") {
-                        msg = result.detail;
-                    }
-                }
-
-                showMessage(msg, "red");
-                return;
-            }
-
-            // SUCCESS
-            showMessage("Registration successful! Redirecting...", "lightgreen");
-
-            setTimeout(() => (window.location.href = "/login"), 1200);
-
-        } catch (err) {
-            showMessage("Unexpected error. Please try again.", "red");
-        }
+    } catch (error) {
+        showMessage("Unexpected error. Please try again.", "red");
     }
+}
 </script>
 
 {% endblock %}

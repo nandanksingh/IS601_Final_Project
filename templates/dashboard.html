@@ -1,156 +1,182 @@
 <!-- ----------------------------------------------------------
      Author: Nandan Kumar
-     Assignment 13: Dashboard Page
+     Assignment 14: Dashboard Page
      File: templates/dashboard.html
 
      Description:
-     Authenticated dashboard with:
-       • New calculation form
-       • Meaningful error messages
-       • Calculation history
-       • Delete functionality
+     Authenticated dashboard for managing calculations.
+     Allows users to create new calculations and manage
+     existing ones using view and edit modal popups.
 ----------------------------------------------------------- -->
 
 {% extends "base.html" %}
 {% block content %}
 
 <script>
+    let editId = null;
+
     document.addEventListener("DOMContentLoaded", () => {
         const token = localStorage.getItem("access_token");
         if (!token) {
             window.location.href = "/login";
             return;
         }
-
         loadHistory();
-
-        // ----------------------------------------------------------
-        // NEW CALCULATION SUBMIT HANDLER
-        // ----------------------------------------------------------
-        document.getElementById("calcForm").addEventListener("submit", async (e) => {
-            e.preventDefault();
-
-            const msgBox = document.getElementById("calcMessage");
-            msgBox.textContent = "";
-
-            const type = document.getElementById("calcType").value;
-            const a = Number(document.getElementById("numA").value);
-            const b = Number(document.getElementById("numB").value);
-
-            try {
-                const response = await fetch("/calculations", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${localStorage.getItem("access_token")}`
-                    },
-                    body: JSON.stringify({ type, a, b })
-                });
-
-                const result = await response.json();
-
-                // Human-readable error messages
-                if (!response.ok) {
-                    msgBox.style.color = "red";
-
-                    let errorMessage = "Operation failed.";
-
-                    if (typeof result.detail === "string") {
-                        errorMessage = result.detail;
-                    }
-                    else if (result.detail?.msg) {
-                        errorMessage = result.detail.msg;
-                    }
-                    else if (Array.isArray(result.detail) && result.detail[0]?.msg) {
-                        errorMessage = result.detail[0].msg;
-                    }
-
-                    msgBox.textContent = errorMessage;
-                    return;
-                }
-
-                // SUCCESS
-                msgBox.style.color = "lime";
-                msgBox.textContent = `Result: ${result.result}`;
-
-                loadHistory();
-
-            } catch (err) {
-                msgBox.style.color = "red";
-                msgBox.textContent = "Unexpected error occurred.";
-            }
-        });
     });
 
     // ----------------------------------------------------------
-    // LOAD HISTORY TABLE
+    // CREATE NEW CALCULATION
+    // ----------------------------------------------------------
+    async function createCalculation(e) {
+        e.preventDefault();
+
+        const msg = document.getElementById("createMessage");
+        msg.textContent = "";
+
+        const type = document.getElementById("calcType").value;
+        const a = Number(document.getElementById("numA").value);
+        const b = Number(document.getElementById("numB").value);
+
+        if (type === "divide" && b === 0) {
+            msg.style.color = "red";
+            msg.textContent = "Division by zero is not allowed";
+            return;
+        }
+
+        const res = await fetch("/calculations", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${localStorage.getItem("access_token")}`
+            },
+            body: JSON.stringify({ type, a, b })
+        });
+
+        if (!res.ok) {
+            msg.style.color = "red";
+            msg.textContent = "Calculation failed";
+            return;
+        }
+
+        const data = await res.json();
+        msg.style.color = "lime";
+        msg.textContent = `Result: ${data.result}`;
+
+        document.getElementById("createForm").reset();
+        loadHistory();
+    }
+
+    // ----------------------------------------------------------
+    // LOAD HISTORY
     // ----------------------------------------------------------
     async function loadHistory() {
-        const token = localStorage.getItem("access_token");
         const body = document.getElementById("historyTableBody");
 
-        try {
-            const res = await fetch("/calculations", {
-                headers: { "Authorization": `Bearer ${token}` }
-            });
+        const res = await fetch("/calculations", {
+            headers: { "Authorization": `Bearer ${localStorage.getItem("access_token")}` }
+        });
 
-            const data = await res.json();
-            body.innerHTML = "";
+        const data = await res.json();
+        body.innerHTML = "";
 
-            data.forEach(item => {
-                let displayDate = "N/A";
-                if (item.created_at) {
-                    const d = new Date(item.created_at);
-                    if (!isNaN(d)) displayDate = d.toLocaleDateString();
-                }
+        data.forEach(item => {
+            const d = new Date(item.created_at).toLocaleString();
 
-                const row = `
+            body.innerHTML += `
                 <tr>
                     <td>${item.type}</td>
                     <td>${item.a}</td>
                     <td>${item.b}</td>
                     <td>${item.result}</td>
-                    <td>${displayDate}</td>
+                    <td>${d}</td>
                     <td>
-                        <button class="delete-btn btn-small" onclick="deleteCalc('${item.id}')">
-                            Delete
-                        </button>
+                        <button class="btn-small" onclick="viewCalc('${item.id}')">View</button>
+                        <button class="btn-small" onclick="openEdit('${item.id}', '${item.type}', ${item.a}, ${item.b})">Edit</button>
+                        <button class="delete-btn btn-small" onclick="deleteCalc('${item.id}')">Delete</button>
                     </td>
                 </tr>
             `;
-                body.innerHTML += row;
-            });
-
-        } catch (err) {
-            console.error("History load error:", err);
-        }
+        });
     }
 
     // ----------------------------------------------------------
-    // DELETE CALCULATION
+    // VIEW MODAL
     // ----------------------------------------------------------
+    async function viewCalc(id) {
+        const res = await fetch(`/calculations/${id}`, {
+            headers: { "Authorization": `Bearer ${localStorage.getItem("access_token")}` }
+        });
+
+        const c = await res.json();
+
+        document.getElementById("viewType").textContent = c.type;
+        document.getElementById("viewA").textContent = c.a;
+        document.getElementById("viewB").textContent = c.b;
+        document.getElementById("viewResult").textContent = c.result;
+
+        document.getElementById("viewModal").style.display = "flex";
+    }
+
+    function closeViewModal() {
+        document.getElementById("viewModal").style.display = "none";
+    }
+
+    // ----------------------------------------------------------
+    // EDIT MODAL
+    // ----------------------------------------------------------
+    function openEdit(id, type, a, b) {
+        editId = id;
+        document.getElementById("editType").value = type;
+        document.getElementById("editA").value = a;
+        document.getElementById("editB").value = b;
+        document.getElementById("editMessage").textContent = "";
+        document.getElementById("editModal").style.display = "flex";
+    }
+
+    function closeEditModal() {
+        editId = null;
+        document.getElementById("editModal").style.display = "none";
+    }
+
+    async function submitEdit() {
+        const type = document.getElementById("editType").value;
+        const a = Number(document.getElementById("editA").value);
+        const b = Number(document.getElementById("editB").value);
+
+        if (type === "divide" && b === 0) {
+            document.getElementById("editMessage").textContent = "Division by zero not allowed";
+            return;
+        }
+
+        await fetch(`/calculations/${editId}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${localStorage.getItem("access_token")}`
+            },
+            body: JSON.stringify({ type, a, b })
+        });
+
+        closeEditModal();
+        loadHistory();
+    }
+
     async function deleteCalc(id) {
         await fetch(`/calculations/${id}`, {
             method: "DELETE",
             headers: { "Authorization": `Bearer ${localStorage.getItem("access_token")}` }
         });
-
         loadHistory();
     }
 </script>
 
 <!-- ----------------------------------------------------------
-     DASHBOARD HEADER (TEST NEEDS THIS EXACT TEXT)
------------------------------------------------------------ -->
-<h2 class="dashboard-title">Calculations Dashboard</h2>
-
-<!-- ----------------------------------------------------------
-     NEW CALCULATION FORM
+     NEW CALCULATION SECTION
 ----------------------------------------------------------- -->
 <div class="dashboard-container">
+    <h1 class="dashboard-title">Calculations Dashboard</h1>
 
-    <form id="calcForm">
-
+    <form id="createForm" onsubmit="createCalculation(event)">
         <label>Operation Type</label>
         <select id="calcType">
             <option value="add">Add</option>
@@ -165,15 +191,13 @@
         <label>Number B</label>
         <input id="numB" type="number" required />
 
-        <button type="submit" style="margin-top:20px;">Calculate</button>
-
-        <p id="calcMessage" class="message" style="margin-top:15px;"></p>
+        <button type="submit">Calculate</button>
+        <p id="createMessage" class="message"></p>
     </form>
-
 </div>
 
 <!-- ----------------------------------------------------------
-     HISTORY TABLE
+     HISTORY SECTION
 ----------------------------------------------------------- -->
 <div class="dashboard-container">
     <h2 class="dashboard-title">Calculation History</h2>
@@ -186,12 +210,49 @@
                 <th>B</th>
                 <th>Result</th>
                 <th>Date</th>
-                <th>Delete</th>
+                <th>Actions</th>
             </tr>
         </thead>
-
         <tbody id="historyTableBody"></tbody>
     </table>
+</div>
+
+<!-- VIEW MODAL -->
+<div id="viewModal" class="modal" style="display:none;">
+    <div class="dashboard-container">
+        <h2>Calculation Details</h2>
+        <p>Type: <span id="viewType"></span></p>
+        <p>A: <span id="viewA"></span></p>
+        <p>B: <span id="viewB"></span></p>
+        <p>Result: <span id="viewResult"></span></p>
+        <button onclick="closeViewModal()">Close</button>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" class="modal" style="display:none;">
+    <div class="dashboard-container">
+        <h2>Edit Calculation</h2>
+
+        <label>Operation Type</label>
+        <select id="editType">
+            <option value="add">Add</option>
+            <option value="subtract">Subtract</option>
+            <option value="multiply">Multiply</option>
+            <option value="divide">Divide</option>
+        </select>
+
+        <label>Number A</label>
+        <input id="editA" type="number" />
+
+        <label>Number B</label>
+        <input id="editB" type="number" />
+
+        <p id="editMessage" class="message"></p>
+
+        <button onclick="submitEdit()">Update</button>
+        <button onclick="closeEditModal()">Cancel</button>
+    </div>
 </div>
 
 {% endblock %}

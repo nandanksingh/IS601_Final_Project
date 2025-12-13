@@ -1,24 +1,15 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-12/13: FastAPI Modular Calculator + JWT Auth
+# Assignment-14: FastAPI Calculations App (BREAD + JWT)
 # File: Dockerfile
 # ----------------------------------------------------------
 # Description:
-# Production-ready Dockerfile for running the FastAPI Modular
-# Calculator inside Docker. Includes:
-#   • Python 3.12-slim base
-#   • PostgreSQL client for pg_isready checks
-#   • Non-root appuser for security
-#   • layer-cached dependency installation
-#   • Healthcheck hitting /health
-#   • Uvicorn (2 workers) for performance
+# Production-ready Dockerfile for running the FastAPI
+# Calculations application with JWT authentication and
+# full BREAD functionality for Module 14.
 # ----------------------------------------------------------
 
-
-# ----------------------------------------------------------
-# 1. Base Image
-# ----------------------------------------------------------
-FROM python:3.12-slim AS base
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -27,9 +18,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-
 # ----------------------------------------------------------
-# 2. Install System Dependencies
+# System Dependencies
 # ----------------------------------------------------------
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -37,52 +27,37 @@ RUN apt-get update && \
         libpq-dev \
         postgresql-client \
         curl \
-        # ------------------------------------------------------
-        # Assignment 13 Update:
-        # Install Node.js + npm for Playwright dependencies
-        # (Required when GitHub Actions builds the Docker image)
-        # ------------------------------------------------------
         nodejs npm \
     && rm -rf /var/lib/apt/lists/*
 
-
 # ----------------------------------------------------------
-# 3. Security: Create Non-root Application User
+# Non-root User (Security Best Practice)
 # ----------------------------------------------------------
 RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 
-
 # ----------------------------------------------------------
-# 4. Install Python Dependencies
+# Python Dependencies
 # ----------------------------------------------------------
 COPY requirements.txt .
 RUN pip install --upgrade pip setuptools wheel && \
     pip install --no-cache-dir -r requirements.txt
 
-
 # ----------------------------------------------------------
-# 5. Copy Application Source Code
+# Application Source
 # ----------------------------------------------------------
 COPY . /app
-
-
-# ----------------------------------------------------------
-# 6. Set Permissions
-# ----------------------------------------------------------
 RUN chown -R appuser:appgroup /app
 USER appuser
 
-
 # ----------------------------------------------------------
-# 7. Expose Application Port & Healthcheck
+# Networking & Healthcheck
 # ----------------------------------------------------------
 EXPOSE 8000
 
 HEALTHCHECK --interval=20s --timeout=5s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
-
 # ----------------------------------------------------------
-# 8. Start FastAPI using Uvicorn
+# Run FastAPI
 # ----------------------------------------------------------
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

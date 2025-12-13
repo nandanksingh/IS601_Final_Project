@@ -1,31 +1,39 @@
-# **Assignment 13 – JWT Authentication, Front-End Integration & Playwright E2E Testing**
+## **Assignment 14 – Complete BREAD Functionality for Calculations**
+
 **Author:** Nandan Kumar
----
-
-## ** Introduction**
----
-In Assignment 13, I developed a fully functional JWT-based authentication system that integrates backend APIs, frontend pages, and automated end-to-end testing into a single cohesive workflow. The backend now supports secure registration and login with password hashing, duplicate-user checks, and JWT token generation. On the frontend, I implemented complete login and registration pages using HTML/CSS/JS, including client-side checks for required fields, email formatting, and password strength.
-
-Playwright E2E tests validate real user behavior—covering both successful flows and error scenarios—ensuring the UI and backend communicate correctly. All tests (unit, integration, and E2E) run automatically inside GitHub Actions. Once tests pass, a production Docker image is built and pushed to Docker Hub, creating a fully automated CI/CD pipeline.
-
-This assignment establishes the authentication foundation for the project. In Module 14, I will extend this by adding full BREAD calculation functionality to the frontend using the JWT-secured routes implemented here.
 
 ---
 
-# ** Project Structure Overview**
+## **Introduction**
 
-| Component          | Purpose                                          |
-| ------------------ | ------------------------------------------------ |
-| **app/auth**       | Password hashing, JWT creation, token validation |
-| **app/routers**    | Routes for `/auth` and UI pages                  |
-| **app/models**     | SQLAlchemy user model & DB mapping               |
-| **app/schemas**    | Pydantic v2 schemas for registration/login       |
-| **templates/**     | All HTML pages used by the front-end             |
-| **static/**        | CSS + JavaScript for UI behavior                 |
-| **tests/**         | Unit, integration, and Playwright E2E tests      |
-| **Docker + CI/CD** | Automated test + build + deploy pipeline         |
+---
 
-### **HTML Templates Included**
+Assignment 14 represents the final and most comprehensive stage of this course project. Building on the authentication system, frontend integration, and testing framework established earlier, this assignment focuses on implementing full **BREAD (Browse, Read, Edit, Add, Delete)** functionality for calculations in a secure, testable, and production-ready manner.
+
+The goal of this module was not only to add calculation features, but to ensure that these features behave correctly across the **backend APIs**, **frontend UI**, **database layer**, **automated testing**, and **CI/CD pipeline**. Each calculation is user-specific, protected by JWT authentication, validated using Pydantic schemas, persisted in PostgreSQL, and verified through unit, integration, and Playwright end-to-end tests.
+
+By the end of this assignment, the application functions as a complete full-stack system where users can safely manage their own calculations, interact through a clean UI, and rely on automated pipelines to test and deploy changes reliably.
+
+---
+
+## **Project Structure Overview**
+
+| Component             | Purpose                                          |
+| --------------------- | ------------------------------------------------ |
+| **app/auth**          | JWT authentication, token validation             |
+| **app/routers**       | Auth routes, calculation BREAD routes, UI routes |
+| **app/models**        | SQLAlchemy user and calculation models           |
+| **app/schemas**       | Pydantic validation for users and calculations   |
+| **templates/**        | HTML templates for UI                            |
+| **static/**           | CSS and JavaScript for client-side behavior      |
+| **tests/unit**        | Unit tests for core logic                        |
+| **tests/integration** | Database and API integration tests               |
+| **tests/e2e**         | Playwright end-to-end UI tests                   |
+| **Docker / CI-CD**    | Containerization and automation                  |
+
+---
+
+## **HTML Templates**
 
 ```
 templates/
@@ -37,32 +45,39 @@ templates/
 └── dashboard.html
 ```
 
-### **Static Files**
+---
+
+## **E2E Test Structure**
 
 ```
-static/css/style.css
-static/js/script.js
+tests/e2e/
+├── __init__.py
+├── conftest.py
+├── test_auth_e2e.py
+├── test_login.py
+├── test_register.py
+└── test_calculations_e2e.py
 ```
+
+Each E2E test simulates real user behavior and validates frontend-backend integration.
 
 ---
 
-# ** Running the Project With Docker (Recommended)**
-
-### **Start all services**
+## **Running the Application with Docker**
 
 ```bash
 docker compose up --build
 ```
 
-### **Access the app**
+### **Access Points**
 
-* App Homepage → [http://localhost:8000](http://localhost:8000)
-* Login Page → [http://localhost:8000/login](http://localhost:8000/login)
-* Register Page → [http://localhost:8000/register](http://localhost:8000/register)
-* Dashboard (requires JWT) → [http://localhost:8000/dashboard](http://localhost:8000/dashboard)
-* Swagger Docs → [http://localhost:8000/docs](http://localhost:8000/docs)
+* Home → [http://localhost:8000](http://localhost:8000)
+* Login → [http://localhost:8000/login](http://localhost:8000/login)
+* Register → [http://localhost:8000/register](http://localhost:8000/register)
+* Dashboard → [http://localhost:8000/dashboard](http://localhost:8000/dashboard)
+* Swagger API Docs → [http://localhost:8000/docs](http://localhost:8000/docs)
 
-### **Stop**
+Stop containers:
 
 ```bash
 docker compose down
@@ -70,172 +85,123 @@ docker compose down
 
 ---
 
-# ** Local Development Without Docker**
-
-You can run the backend locally using:
+## **Running Without Docker (Local Mode)**
 
 ```bash
-git clone https://github.com/nandanksingh/IS601_Assignment13
-cd IS601_Assignment13
+git clone https://github.com/nandanksingh/IS601_Assignment14
+cd IS601_Assignment14
 python -m venv venv
-source venv/bin/activate  
+source venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-### **Common Local Run Problems & Fixes**
-
-| Problem                 | Reason                                               | Fix                                                            |
-| ----------------------- | ---------------------------------------------------- | -------------------------------------------------------------- |
-| Templates not rendering | Wrong path                                           | Ensure: `Jinja2Templates(directory="templates")`               |
-| CSS/JS 404 errors       | Incorrect static mount                               | Verify: `app.mount("/static", StaticFiles(directory="static")` |
-| JWT not stored          | JS errors                                            | Check console → script.js load path                            |
-| Login page reload loop  | Missing `localStorage.getItem("access_token")` check | Re-add redirect logic                                          |
-| Uvicorn runs twice      | VSCode auto-reload conflict                          | Add: `"reload": true` in launch config                         |
-| DB errors               | Old SQLite file                                      | Delete `test.db` and restart                                   |
+Ensure PostgreSQL is running locally or update `DATABASE_URL` in the environment.
 
 ---
 
-# ** JWT Authentication Features Implemented**
+## **BREAD Calculation Endpoints**
 
-### **Registration — `/auth/register`**
+| Operation | Endpoint                    |
+| --------- | --------------------------- |
+| Browse    | GET `/calculations`         |
+| Read      | GET `/calculations/{id}`    |
+| Add       | POST `/calculations`        |
+| Edit      | PUT `/calculations/{id}`    |
+| Delete    | DELETE `/calculations/{id}` |
 
-* Accepts user info: username, email, mobile, password, confirm password
-* Validates with Pydantic (strong password, valid email, 10-digit mobile)
-* Hashes password securely using bcrypt
-* Stores user in database
-* Returns a success message
+All endpoints:
 
-### **Login — `/auth/login`**
-
-* Accepts identifier (email OR mobile) + password
-* Validates user & password
-* Returns a **JWT access token**
-* Token stored in **localStorage** on the front-end
-
-### **Current User — `/auth/me`**
-
-* Uses token from `Authorization: Bearer <token>`
-* Returns the authenticated user profile
+* Require JWT authentication
+* Operate only on the logged-in user’s records
+* Validate inputs using Pydantic schemas
 
 ---
 
-# ** Front-End Pages Implemented**
+## **Front-End Calculation Features**
 
-### **`index.html` – Home Page**
-
-* Public landing page
-* Redirects authenticated users to dashboard
-
-### **`register.html`**
-
-* Client-side validations:
-
-  * Valid email
-  * Minimum 6-character password
-  * Password confirmation
-* On success → registration success message
-
-### **`login.html`**
-
-* Checks required fields
-* Fetch API sends credentials
-* On success → JWT stored in `localStorage` → redirect to dashboard
-
-### **`dashboard.html`**
-
-* Accessible only when JWT is present
-* Includes logout logic
-
-### **Shared Layout**
-
-* `base.html` + `layout.html` manage styling & JS/CSS imports
+* Create new calculations from dashboard
+* View calculation history
+* Edit existing calculations
+* Delete calculations safely
+* Client-side numeric validation
+* Unified error message handling
+* Automatic UI refresh after updates
 
 ---
 
-# ** Testing**
+## **Testing**
 
-## ** Unit + Integration Tests**
-
-Covered:
-
-* User creation & schema validation
-* Password hashing + verification
-* JWT creation + decoding
-* Login/registration logic
-* Database operations (SQLite/Postgres)
-
-Run:
+### **Unit & Integration Tests**
 
 ```bash
-pytest --cov=app -v
+pytest -m "not e2e" --cov=app -v
 ```
 
-Coverage enforced:
-
-```
---cov-fail-under=90
-```
-
-## ** Playwright End-to-End Tests**
-
-E2E tests verify:
-
-* Successful registration
-* Failed registration (short password, invalid email)
-* Login success
-* Login failure (wrong password / unknown user)
-* UI error messages
-* Token saved to browser storage
-
-Run locally:
+### **Playwright End-to-End Tests**
 
 ```bash
 pytest -m e2e
 ```
 
+E2E tests verify:
+
+* Registration and login flows
+* Auth-protected dashboard access
+* Full BREAD lifecycle
+* Invalid input handling
+* Unauthorized access prevention
+
 ---
 
-# ** CI/CD Pipeline (GitHub Actions)**
+## **CI/CD Pipeline**
 
-On every commit:
+The GitHub Actions pipeline automatically:
 
-### **1. Install & Test**
+1. Installs dependencies
+2. Spins up PostgreSQL
+3. Runs unit and integration tests
+4. Enforces ≥90% coverage
+5. Builds Docker images
+6. Runs Trivy security scans
+7. Pushes images to Docker Hub
 
-* Installs dependencies
-* Spins up database
-* Runs unit + integration + e2e tests
-* Enforces ≥90% coverage
-
-### **2. Build & Scan Image**
-
-* Docker build
-* Trivy vulnerability scan
-* Pipeline fails on HIGH or CRITICAL issues
-
-### **3. Push to Docker Hub**
-
-Image:
+**Docker Image**
 
 ```
-nandanksingh/module13_fastapi_jwt_auth:img_m13
+nandanksingh/module14-bread-calculations:img-m14
 ```
 
 Docker Hub:
-[https://hub.docker.com/r/nandanksingh/module13_fastapi_jwt_auth](https://hub.docker.com/r/nandanksingh/module13_fastapi_jwt_auth)
+[https://hub.docker.com/r/nandanksingh/module14-bread-calculations](https://hub.docker.com/r/nandanksingh/module14-bread-calculations)
 
 ---
 
-# ** Reflection**
+## **Common Issues Faced & How They Were Solved**
 
-Working on Assignment 13 helped me understand how backend authentication, frontend validation, and full-stack testing come together to form a secure and user-friendly login system. Implementing JWT-based login and registration gave me a deeper appreciation for stateless authentication and how tokens enable secure access without storing sessions on the server. Building the front-end pages made me think more carefully about user experience—especially how helpful client-side checks can be in reducing errors before data even reaches the server.
-
-Playwright E2E testing was one of the most valuable parts of this module. It allowed me to validate the entire user journey, from typing into form fields to receiving meaningful error messages. Testing both valid and invalid scenarios clarified how important consistent server responses are when building real-world applications.
-
-I faced a few challenges with JWT verification, token storage, and ensuring Docker had the correct paths for templates and static files. Playwright also required precise selectors to target input fields and buttons. Step by step, I resolved these issues by reviewing logs, adding clear client-side validation, and refining my routes to match expected behaviors. Overall, this module strengthened my full-stack confidence.
+| Issue                    | Cause                       | Solution                             |
+| ------------------------ | --------------------------- | ------------------------------------ |
+| Duplicate error messages | Multiple message containers | Centralized UI message handling      |
+| Login/register failures  | Endpoint mismatch           | Normalized frontend & backend routes |
+| Playwright flakiness     | Timing issues               | Added explicit waits and selectors   |
+| Static files 404         | Incorrect mount             | Verified `/static` mounting          |
+| Docker image too large   | Large build context         | Cleaned `.dockerignore`              |
+| DB connection errors     | Service startup order       | Added health checks & wait loops     |
 
 ---
 
-# ** Conclusion **
+## **Reflection**
 
-Assignment 13 brought together many skills from previous modules and turned them into a fully functional authentication system. By building registration and login pages, validating user input, generating JWTs, and protecting routes, I learned how real applications manage secure access. Adding Playwright E2E tests ensured the system works exactly as intended, both visually and functionally, from the user’s point of view. Integrating everything into a Docker and CI/CD setup showed me how professional workflows automate testing and deployment. This module not only improved my technical skills but also gave me a strong understanding of how backend systems, front-end interfaces, automated testing, and DevOps pipelines all work together in modern software development.
+Working on Assignment 14 was a valuable learning experience that helped me understand how real-world applications evolve from individual features into complete systems. Implementing full BREAD functionality required me to think beyond isolated API routes and focus on how data flows consistently between the database, backend logic, frontend UI, and automated tests.
+
+One of the main challenges I faced was maintaining alignment across layers. Small mismatches—such as field names, validation rules, or endpoint paths—could break frontend behavior or cause Playwright tests to fail unexpectedly. I addressed this by carefully tracing requests end to end, reviewing API responses, and ensuring consistent validation logic using Pydantic schemas. Debugging Playwright failures also improved my understanding of real user behavior and timing issues in browser automation.
+
+Another challenge was managing Docker builds and CI/CD reliability. Database readiness, test database creation, and coverage enforcement required careful configuration to avoid flaky pipeline runs. By adding health checks, wait loops, and clear test separation, I was able to create a stable and repeatable pipeline. Overall, this assignment strengthened my confidence in building full-stack applications that are secure, testable, and production-ready.
+
+---
+
+## **Conclusion**
+
+Assignment 14 successfully brought together backend development, frontend interaction, automated testing, containerization, and CI/CD practices into a single cohesive project. Implementing secure BREAD functionality showed how authenticated APIs, databases, and user interfaces must work together reliably. The extensive test coverage and Docker-based deployment reinforced professional development workflows. This final module not only improved my technical skills, but also gave me practical experience in designing, testing, and deploying a complete Python web application.
+
+---

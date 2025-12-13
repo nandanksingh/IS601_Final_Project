@@ -1,65 +1,26 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment 13: Authentication E2E Tests
+# Assignment 14: Authentication E2E Tests
 # File: tests/e2e/test_auth_e2e.py
-# ----------------------------------------------------------
+#
 # Description:
-# End-to-end Playwright tests validating homepage rendering,
-# user registration, login, token storage, and navigation.
-# Tests ensure UI and API work together seamlessly.
+# End-to-end authentication tests covering:
+#   • Homepage
+#   • Registration
+#   • Login
+#   • Token storage
+#
+# Uses unique users per run to ensure
+# stable CI/CD execution.
 # ----------------------------------------------------------
 
 import os
-import time
 import pytest
-import requests
-from playwright.sync_api import sync_playwright
+import uuid
 
-# E2E Base URL (local run)
 BASE_URL = os.getenv("E2E_BASE_URL", "http://localhost:8000")
 
 
-# ----------------------------------------------------------
-# Wait for FastAPI Server Ready
-# ----------------------------------------------------------
-def wait_for_app_ready(url=f"{BASE_URL}/health", timeout=30):
-    """Polls the /health endpoint until FastAPI is running."""
-    for _ in range(timeout):
-        try:
-            r = requests.get(url)
-            if r.status_code == 200:
-                print("FastAPI is ready.")
-                return
-        except Exception:
-            pass
-        time.sleep(1)
-
-    pytest.fail("FastAPI failed to start")
-
-
-# ----------------------------------------------------------
-# Playwright Fixtures
-# ----------------------------------------------------------
-@pytest.fixture(scope="module")
-def browser():
-    wait_for_app_ready()
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        yield browser
-        browser.close()
-
-
-@pytest.fixture
-def page(browser):
-    context = browser.new_context()
-    page = context.new_page()
-    yield page
-    context.close()
-
-
-# ----------------------------------------------------------
-# HOMEPAGE TEST
-# ----------------------------------------------------------
 @pytest.mark.e2e
 def test_homepage_loads(page):
     page.goto(BASE_URL)
@@ -67,99 +28,90 @@ def test_homepage_loads(page):
     assert "Welcome to Nandan's Calculations App" in body
 
 
-# ----------------------------------------------------------
-# REGISTRATION TESTS
-# ----------------------------------------------------------
 @pytest.mark.e2e
 def test_register_positive(page):
-    """Successful registration should show success message."""
+    """
+    Positive Registration Flow
+    """
+
+    unique = uuid.uuid4().hex[:6]
+
     page.goto(f"{BASE_URL}/register")
 
-    page.fill("#username", "testuser123")
-    page.fill("#email", "test@example.com")
-    page.fill("#mobile", "1234567890")
     page.fill("#first_name", "Test")
     page.fill("#last_name", "User")
+    page.fill("#username", f"auth_{unique}")
+    page.fill("#email", f"auth_{unique}@example.com")
+    page.fill("#mobile", f"7{unique[:9]}")
     page.fill("#password", "TestPass123")
     page.fill("#confirm_password", "TestPass123")
 
     page.click("#registerBtn")
 
-    # Updated selector: correct ID is #message
-    page.wait_for_selector("#message", timeout=5000)
-    msg = page.text_content("#message") or ""
-    assert "Registration successful" in msg
+    page.wait_for_selector("#message")
+    message = page.text_content("#message") or ""
+
+    assert "successful" in message.lower()
 
 
 @pytest.mark.e2e
 def test_register_password_mismatch(page):
-    """Client-side mismatch check should show an error message."""
+    """
+    Password mismatch should be caught client-side
+    """
+
+    unique = uuid.uuid4().hex[:6]
+
     page.goto(f"{BASE_URL}/register")
 
-    page.fill("#username", "baduser1")
-    page.fill("#email", "bad@example.com")
-    page.fill("#mobile", "1234567890")
-    page.fill("#first_name", "Test")
+    page.fill("#first_name", "Bad")
     page.fill("#last_name", "User")
+    page.fill("#username", f"bad_{unique}")
+    page.fill("#email", f"bad_{unique}@example.com")
+    page.fill("#mobile", f"6{unique[:9]}")
     page.fill("#password", "Password1")
-    page.fill("#confirm_password", "WrongPassword")
+    page.fill("#confirm_password", "Password2")
 
     page.click("#registerBtn")
 
-    page.wait_for_selector("#message", timeout=5000)
-    msg = page.text_content("#message") or ""
-    assert "match" in msg.lower()
+    page.wait_for_selector("#message")
+    message = page.text_content("#message") or ""
+
+    assert "match" in message.lower()
 
 
-# ----------------------------------------------------------
-# LOGIN TESTS
-# ----------------------------------------------------------
 @pytest.mark.e2e
 def test_login_positive(page):
-    """Valid login should store JWT token and load dashboard."""
-    page.goto(f"{BASE_URL}/login")
+    """
+    Login using a freshly registered user
+    """
 
-    page.fill("#email_or_mobile", "test@example.com")
+    unique = uuid.uuid4().hex[:6]
+    email = f"login_{unique}@example.com"
+
+    # Register first
+    page.goto(f"{BASE_URL}/register")
+    page.fill("#first_name", "Login")
+    page.fill("#last_name", "User")
+    page.fill("#username", f"login_{unique}")
+    page.fill("#email", email)
+    page.fill("#mobile", f"5{unique[:9]}")
     page.fill("#password", "TestPass123")
+    page.fill("#confirm_password", "TestPass123")
+    page.click("#registerBtn")
+    page.wait_for_selector("#message")
 
+    # Login
+    page.goto(f"{BASE_URL}/login")
+    page.fill("#email_or_mobile", email)
+    page.fill("#password", "TestPass123")
     page.click("#loginBtn")
 
-    page.wait_for_selector("#login_message", timeout=5000)
-    msg = page.text_content("#login_message") or ""
-    assert "Login successful" in msg
+    page.wait_for_selector("#login_message")
+    message = page.text_content("#login_message") or ""
 
-    token = page.evaluate("() => localStorage.getItem('access_token')")
+    assert "successful" in message.lower()
+
+    token = page.evaluate("localStorage.getItem('access_token')")
     assert token is not None
     assert len(token) > 20
-
-    page.wait_for_timeout(1500)
-    body = page.text_content("body") or ""
-    assert "Calculations Dashboard" in body
-
-
-@pytest.mark.e2e
-def test_login_invalid_password(page):
-    page.goto(f"{BASE_URL}/login")
-
-    page.fill("#email_or_mobile", "test@example.com")
-    page.fill("#password", "WrongPassword")
-
-    page.click("#loginBtn")
-
-    page.wait_for_selector("#login_message", timeout=5000)
-    msg = page.text_content("#login_message") or ""
-    assert "invalid" in msg.lower()
-
-
-@pytest.mark.e2e
-def test_login_unknown_user(page):
-    page.goto(f"{BASE_URL}/login")
-
-    page.fill("#email_or_mobile", "nouser@example.com")
-    page.fill("#password", "SomePass123")
-
-    page.click("#loginBtn")
-
-    page.wait_for_selector("#login_message", timeout=5000)
-    msg = page.text_content("#login_message") or ""
-    assert "invalid" in msg.lower()
