@@ -1,19 +1,23 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-14: FastAPI Calculations App (BREAD + JWT)
+# Final Project: FastAPI Calculations App
 # File: Dockerfile
 # ----------------------------------------------------------
 # Description:
 # Production-ready Dockerfile for running the FastAPI
 # Calculations application with JWT authentication and
-# full BREAD functionality for Module 14.
+# full BREAD functionality for the Final Project.
 # ----------------------------------------------------------
 
 FROM python:3.12-slim
 
+# ----------------------------------------------------------
+# Environment Configuration
+# ----------------------------------------------------------
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app \
     PATH="/home/appuser/.local/bin:$PATH"
 
 WORKDIR /app
@@ -27,13 +31,15 @@ RUN apt-get update && \
         libpq-dev \
         postgresql-client \
         curl \
-        nodejs npm \
+        nodejs \
+        npm \
     && rm -rf /var/lib/apt/lists/*
 
 # ----------------------------------------------------------
 # Non-root User (Security Best Practice)
 # ----------------------------------------------------------
-RUN groupadd -r appgroup && useradd -r -g appgroup appuser
+RUN groupadd -r appgroup && \
+    useradd -r -g appgroup appuser
 
 # ----------------------------------------------------------
 # Python Dependencies
@@ -47,6 +53,7 @@ RUN pip install --upgrade pip setuptools wheel && \
 # ----------------------------------------------------------
 COPY . /app
 RUN chown -R appuser:appgroup /app
+
 USER appuser
 
 # ----------------------------------------------------------

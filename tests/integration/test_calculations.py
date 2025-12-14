@@ -1,16 +1,26 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-13: Calculation Route Tests
+# Final Project: Calculation BREAD Integration Tests
 # File: tests/integration/test_calculations.py
 # ----------------------------------------------------------
 # Description:
-# Test suite validating BREAD operations for the calculations
-# API. Covers create, list, read, update, and delete actions.
-# Requires a valid authenticated user and exercises both
-# normal operation and error-handling paths such as division
-# by zero to ensure consistent backend behavior.
+# Complete integration test suite for Calculation routes,
+# validating all BREAD operations:
+#
+#   • Create  (POST /calculations)
+#   • List    (GET /calculations)
+#   • Read    (GET /calculations/{id})
+#   • Update  (PUT /calculations/{id})
+#   • Delete  (DELETE /calculations/{id})
+#
+# Percentage Definition (FINAL):
+#   percentage(a, b) = (a / b) * 100
+#
+# Ensures calculation logic, validation, routing, and DB
+# integration all work together correctly.
 # ----------------------------------------------------------
 
+import uuid
 from fastapi.testclient import TestClient
 from main import app
 
@@ -18,156 +28,218 @@ client = TestClient(app)
 
 
 # ----------------------------------------------------------
-# Helper: Register + Login for token
+# AUTH HELPERS
 # ----------------------------------------------------------
-def auth_register():
-    """Register a valid test user for calculation tests."""
-    client.post(
-        "/auth/register",
-        json={
-            "first_name": "Calc",
-            "last_name": "User",
-            "username": "calc_user",
-            "email": "calc@ex.com",
-            "mobile": "9998887777",
-            "password": "Pass123A",
-            "confirm_password": "Pass123A",
-        },
-    )
+def register_and_login():
+    unique = uuid.uuid4().hex[:8]
 
+    registration_payload = {
+        "first_name": "Calc",
+        "last_name": "User",
+        "username": f"calc_{unique}",
+        "email": f"calc_{unique}@example.com",
+        "mobile": "9876543210",
+        "password": "Pass123A",
+        "confirm_password": "Pass123A",
+    }
 
-def auth_token():
-    """Return access_token after registration + login."""
-    auth_register()
-    res = client.post(
+    client.post("/auth/register", json=registration_payload)
+
+    login_res = client.post(
         "/auth/login",
         json={
-            "identifier": "calc@ex.com",   # email login
+            "identifier": registration_payload["email"],
             "password": "Pass123A",
         },
     )
-    return res.json()["access_token"]
 
-
-def auth_headers(token):
+    token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 
 
 # ----------------------------------------------------------
-# Create Calculation
+# Helper: Normalize FastAPI error detail
 # ----------------------------------------------------------
-def test_create_calculation():
-    token = auth_token()
+def _extract_error_detail(response):
+    detail = response.json().get("detail")
 
-    response = client.post(
+    if isinstance(detail, list):
+        return " ".join(str(item.get("msg", "")) for item in detail).lower()
+
+    return str(detail).lower()
+
+
+# ----------------------------------------------------------
+# CREATE — BASIC ADD
+# ----------------------------------------------------------
+def test_create_add():
+    headers = register_and_login()
+
+    res = client.post(
         "/calculations",
-        headers=auth_headers(token),
         json={"type": "add", "a": 5, "b": 7},
+        headers=headers,
     )
 
-    assert response.status_code == 201
-    body = response.json()
-    assert "id" in body
-    assert body["result"] == 12
+    assert res.status_code == 201
+    data = res.json()
+    assert data["result"] == 12
+    assert "id" in data
 
 
 # ----------------------------------------------------------
-# List Calculations
+# CREATE — Advanced Operations
+# ----------------------------------------------------------
+def test_create_power():
+    headers = register_and_login()
+
+    res = client.post(
+        "/calculations",
+        json={"type": "power", "a": 2, "b": 5},
+        headers=headers,
+    )
+
+    assert res.status_code == 201
+    assert res.json()["result"] == 32
+
+
+def test_create_modulus():
+    headers = register_and_login()
+
+    res = client.post(
+        "/calculations",
+        json={"type": "modulus", "a": 10, "b": 3},
+        headers=headers,
+    )
+
+    assert res.status_code == 201
+    assert res.json()["result"] == 1
+
+
+def test_create_percentage():
+    """
+    Percentage: (a / b) * 100
+    Example: 4 is 20% of 20
+    """
+    headers = register_and_login()
+
+    res = client.post(
+        "/calculations",
+        json={"type": "percentage", "a": 4, "b": 20},
+        headers=headers,
+    )
+
+    assert res.status_code == 201
+    assert res.json()["result"] == 20.0
+
+
+# ----------------------------------------------------------
+# LIST
 # ----------------------------------------------------------
 def test_list_calculations():
-    token = auth_token()
+    headers = register_and_login()
 
     client.post(
         "/calculations",
-        headers=auth_headers(token),
         json={"type": "multiply", "a": 3, "b": 4},
+        headers=headers,
     )
 
-    response = client.get("/calculations", headers=auth_headers(token))
-    assert response.status_code == 200
-    assert isinstance(response.json(), list)
-    assert len(response.json()) >= 1
+    res = client.get("/calculations", headers=headers)
+    assert res.status_code == 200
+    items = res.json()
+    assert isinstance(items, list)
+    assert len(items) >= 1
 
 
 # ----------------------------------------------------------
-# Read Calculation
+# READ
 # ----------------------------------------------------------
 def test_read_calculation():
-    token = auth_token()
+    headers = register_and_login()
 
     create_res = client.post(
         "/calculations",
-        headers=auth_headers(token),
         json={"type": "subtract", "a": 20, "b": 3},
+        headers=headers,
     )
-
     calc_id = create_res.json()["id"]
 
-    response = client.get(f"/calculations/{calc_id}", headers=auth_headers(token))
-    assert response.status_code == 200
-    assert response.json()["id"] == calc_id
+    read_res = client.get(f"/calculations/{calc_id}", headers=headers)
+    assert read_res.status_code == 200
+    assert read_res.json()["id"] == calc_id
 
 
 # ----------------------------------------------------------
-# Update Calculation
+# UPDATE
 # ----------------------------------------------------------
 def test_update_calculation():
-    token = auth_token()
+    headers = register_and_login()
 
     create_res = client.post(
         "/calculations",
-        headers=auth_headers(token),
         json={"type": "add", "a": 1, "b": 1},
+        headers=headers,
     )
     calc_id = create_res.json()["id"]
 
-    response = client.put(
+    update_res = client.put(
         f"/calculations/{calc_id}",
-        headers=auth_headers(token),
+        headers=headers,
         json={"type": "multiply", "a": 10, "b": 5},
     )
 
-    assert response.status_code == 200
-    updated = response.json()
+    assert update_res.status_code == 200
+    updated = update_res.json()
     assert updated["a"] == 10
     assert updated["b"] == 5
     assert updated["result"] == 50
 
 
 # ----------------------------------------------------------
-# Delete Calculation
+# DELETE
 # ----------------------------------------------------------
 def test_delete_calculation():
-    token = auth_token()
+    headers = register_and_login()
 
     create_res = client.post(
         "/calculations",
-        headers=auth_headers(token),
         json={"type": "divide", "a": 10, "b": 2},
+        headers=headers,
     )
     calc_id = create_res.json()["id"]
 
-    response = client.delete(f"/calculations/{calc_id}", headers=auth_headers(token))
-    assert response.status_code == 204
+    del_res = client.delete(f"/calculations/{calc_id}", headers=headers)
+    assert del_res.status_code == 204
 
 
 # ----------------------------------------------------------
-# Divide-by-zero error message must contain "zero"
+# ERROR — Divide-by-zero
 # ----------------------------------------------------------
-def test_invalid_divide_by_zero():
-    token = auth_token()
+def test_divide_by_zero_error():
+    headers = register_and_login()
 
-    response = client.post(
+    res = client.post(
         "/calculations",
-        headers=auth_headers(token),
         json={"type": "divide", "a": 10, "b": 0},
+        headers=headers,
     )
 
-    assert response.status_code == 422
+    assert res.status_code == 422
+    assert "zero" in _extract_error_detail(res)
 
-    detail = response.json()["detail"]
-    # Handle validation error list or string
-    if isinstance(detail, list):
-        detail = detail[0].get("msg", "")
 
-    assert "zero" in detail.lower()
+# ----------------------------------------------------------
+# ERROR — Modulus-by-zero
+# ----------------------------------------------------------
+def test_modulus_by_zero_error():
+    headers = register_and_login()
+
+    res = client.post(
+        "/calculations",
+        json={"type": "modulus", "a": 10, "b": 0},
+        headers=headers,
+    )
+
+    assert res.status_code == 422
+    assert "zero" in _extract_error_detail(res)

@@ -4,8 +4,7 @@
 # File: app/schemas/user_schema.py
 # ----------------------------------------------------------
 # Description:
-#   • UserCreate  – full registration schema with compatibility
-#     for Assignment-12 minimal registration (email + password only)
+#   • UserCreate  – full registration schema
 #   • UserLogin   – identifier/password for login
 #   • UserResponse – full DB return model
 #   • UserRead     – alias used by /auth/me
@@ -20,9 +19,9 @@ import re
 # Validators
 # ----------------------------------------------------------
 def validate_username(v: Optional[str]) -> Optional[str]:
-    """Username is optional for backwards compatibility."""
+    """Username is optional for backward compatibility."""
     if v is None or v.strip() == "":
-        return v  # Allowed because Assignment-12 sends no username
+        return v
     if len(v) < 4:
         raise ValueError("Username must be at least 4 characters")
     if not re.match(r"^[A-Za-z0-9_]+$", v):
@@ -37,8 +36,16 @@ def validate_email(v: str) -> str:
 
 
 def validate_mobile(v: Optional[str]) -> Optional[str]:
-    if v and not re.match(r"^\d{10}$", v):
-        raise ValueError("Mobile must be 10 digits")
+    """
+    Mobile number must contain exactly 10 digits.
+    Optional for Assignment-12 compatibility.
+    """
+    if v is None or v.strip() == "":
+        return v
+
+    v = v.strip()
+    if not re.fullmatch(r"\d{10}", v):
+        raise ValueError("Mobile must be exactly 10 digits")
     return v
 
 
@@ -60,11 +67,11 @@ def validate_password(v: str) -> str:
 class UserCreate(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
-    username: Optional[str] = None     # <- optional for old tests
+    username: Optional[str] = None
     email: str
     mobile: Optional[str] = None
     password: str
-    confirm_password: Optional[str] = None  # <- optional for old tests
+    confirm_password: Optional[str] = None
 
     _username = field_validator("username")(validate_username)
     _email = field_validator("email")(validate_email)
@@ -75,12 +82,12 @@ class UserCreate(BaseModel):
     def confirm(cls, v, info):
         pwd = info.data.get("password")
 
-        # If old test sends no confirm_password → do NOT block
-        if v is None:
+        if v is None:  # compatibility with old tests
             return v
 
         if pwd is not None and v != pwd:
             raise ValueError("Passwords do not match")
+
         return v
 
 
@@ -114,7 +121,7 @@ class UserResponse(BaseModel):
 
 
 # ----------------------------------------------------------
-# Alias used for /auth/me
+# Alias for /auth/me
 # ----------------------------------------------------------
 class UserRead(UserResponse):
     pass

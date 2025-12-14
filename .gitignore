@@ -1,46 +1,93 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Date: 11/05/2025
-# Assignment-11: Secure User Model + DB + Docker
-# File: .gitignore
+# Final Project: .gitignore
 # ----------------------------------------------------------
 # Description:
-# Ignore Python, Docker, test, and environment artifacts
-# to keep repository clean and consistent.
+# Prevents committing temporary files, caches, test artifacts,
+# virtual environments, DBs, Playwright output, and editor files.
+# Ensures the repository stays clean and production-ready.
 # ----------------------------------------------------------
 
-# Python
-venv/
+
+# ============================
+# Python Bytecode & Cache
+# ============================
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
-
-# Coverage & Testing
-.coverage
-htmlcov/
+*.pdm
+*.pkl
+*.egg-info/
 .pytest_cache/
-.cache/
 
-# Logs & Reports
-*.log
-*.out
-*.pid
 
-# Databases
+# ============================
+# Virtual Environment
+# ============================
+venv/
+env/
+.venv/
+
+
+# ============================
+# SQLite / Testing Databases
+# ============================
+test.db
 *.db
-*.sqlite3
-postgres_data/
-pgadmin_data/
 
-# Docker
-docker-compose.override.yml
-*.local.yml
 
-# IDE / OS
-.DS_Store
-.idea/
+# ============================
+# Coverage & Reports
+# ============================
+.coverage
+coverage.xml
+htmlcov/
+coverage_html/
 
-# Node & Playwright
-node_modules/
+
+# ============================
+# Playwright Artifacts
+# ============================
 playwright-report/
+test-results/
+blob-report/
+*.zip  # Sometimes Playwright compresses reports
+
+
+# ============================
+# Environment Variables
+# ============================
+.env
+*.env
+.env.*
+
+
+# ============================
+# Docker
+# ============================
+# Ignore built images & local volumes
+*.pid
+*.log
+docker-data/
+docker-volumes/
+docker/ # if using docker folder for configs
+
+
+# ============================
+# VS Code / Editors
+# ============================
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+
+
+# ============================
+# OS Files
+# ============================
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak

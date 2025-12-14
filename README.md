@@ -1,39 +1,90 @@
-## **Assignment 14 – Complete BREAD Functionality for Calculations**
+# **Final Project: Develop an Advanced Feature and Finalize the Application**
 
 **Author:** Nandan Kumar
+**Course:** IS601 – Python for Web API Development
 
 ---
 
 ## **Introduction**
 
+This Final Project represents the complete and polished version of a secure, data-driven web application built using modern Python web development practices. The application is designed using **FastAPI** for backend services and **SQLAlchemy** for database interaction, with a strong emphasis on **security, correctness, testing, and deployment automation**.
+
+The system allows users to securely register and authenticate, perform a wide range of calculations, manage their calculation history using full **BREAD (Browse, Read, Edit, Add, Delete)** functionality, and view summarized reports of their activity. All data is strictly scoped to the authenticated user, ensuring privacy and security.
+
+Beyond core functionality, this project demonstrates how a real-world application is engineered end-to-end. Every feature is implemented consistently across the backend API, database layer, frontend UI, automated testing, Docker containers, and GitHub Actions CI/CD workflows. The final result is a production-ready application that reflects professional software engineering standards.
+
 ---
 
-Assignment 14 represents the final and most comprehensive stage of this course project. Building on the authentication system, frontend integration, and testing framework established earlier, this assignment focuses on implementing full **BREAD (Browse, Read, Edit, Add, Delete)** functionality for calculations in a secure, testable, and production-ready manner.
+## **Key Features**
 
-The goal of this module was not only to add calculation features, but to ensure that these features behave correctly across the **backend APIs**, **frontend UI**, **database layer**, **automated testing**, and **CI/CD pipeline**. Each calculation is user-specific, protected by JWT authentication, validated using Pydantic schemas, persisted in PostgreSQL, and verified through unit, integration, and Playwright end-to-end tests.
+The application includes the following major capabilities:
 
-By the end of this assignment, the application functions as a complete full-stack system where users can safely manage their own calculations, interact through a clean UI, and rely on automated pipelines to test and deploy changes reliably.
+* Secure JWT-based authentication
+* User-scoped database access
+* Full BREAD functionality for calculations
+* Advanced calculation operations
+* Calculation history tracking
+* Usage reporting and summaries
+* Server-rendered frontend UI
+* Unit, integration, and end-to-end testing
+* Dockerized deployment
+* Automated CI/CD pipeline
+* Security scanning with Trivy
+
+---
+
+## **Advanced Application Features**
+
+### **Advanced Calculation Operations**
+
+In addition to standard arithmetic operations, the application supports advanced calculation types commonly used in real systems:
+
+| Operation  | Description                         |
+| ---------- | ----------------------------------- |
+| Power      | Raises a number to a given exponent |
+| Modulus    | Computes the remainder of division  |
+| Percentage | Calculates `(a / b) * 100`          |
+
+These operations are implemented using a **factory-based design**, allowing new calculation types to be added easily without modifying existing logic. All inputs are validated using Pydantic schemas, ensuring safe and predictable behavior.
+
+---
+
+### **Reporting and History**
+
+The application includes a reporting feature that summarizes a user’s activity, including:
+
+* Total number of calculations
+* Breakdown by calculation type
+* Aggregated statistics scoped to the logged-in user
+
+This feature demonstrates real-world database aggregation using SQLAlchemy while maintaining strict access control and security boundaries.
 
 ---
 
 ## **Project Structure Overview**
 
-| Component             | Purpose                                          |
-| --------------------- | ------------------------------------------------ |
-| **app/auth**          | JWT authentication, token validation             |
-| **app/routers**       | Auth routes, calculation BREAD routes, UI routes |
-| **app/models**        | SQLAlchemy user and calculation models           |
-| **app/schemas**       | Pydantic validation for users and calculations   |
-| **templates/**        | HTML templates for UI                            |
-| **static/**           | CSS and JavaScript for client-side behavior      |
-| **tests/unit**        | Unit tests for core logic                        |
-| **tests/integration** | Database and API integration tests               |
-| **tests/e2e**         | Playwright end-to-end UI tests                   |
-| **Docker / CI-CD**    | Containerization and automation                  |
+| Component             | Purpose                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| **app/auth**          | JWT authentication, password hashing, token verification          |
+| **app/routers**       | API routes for auth, calculations, reports, UI, and health checks |
+| **app/models**        | SQLAlchemy models for users and calculations                      |
+| **app/schemas**       | Pydantic schemas for validation and serialization                 |
+| **app/operations**    | Core and advanced calculation logic                               |
+| **app/factory**       | Polymorphic calculation factory                                   |
+| **templates/**        | HTML templates for frontend UI                                    |
+| **static/**           | CSS and JavaScript assets                                         |
+| **tests/unit**        | Unit tests for logic and validation                               |
+| **tests/integration** | Database and API integration tests                                |
+| **tests/e2e**         | Playwright end-to-end UI tests                                    |
+| **Docker / CI-CD**    | Containerization and deployment automation                        |
 
 ---
 
-## **HTML Templates**
+## **Frontend User Interface**
+
+The frontend is built using server-rendered HTML templates and integrates seamlessly with the backend APIs.
+
+### **Available Pages**
 
 ```
 templates/
@@ -42,42 +93,59 @@ templates/
 ├── index.html
 ├── login.html
 ├── register.html
-└── dashboard.html
+├── dashboard.html
+└── logout.html
 ```
+
+### **Frontend Capabilities**
+
+* Secure login and registration
+* Auth-protected dashboard
+* Create advanced calculations
+* View and manage calculation history
+* Edit and delete calculations
+* View usage reports
+* Client-side numeric validation
+* Consistent error handling
+* Automatic UI updates after actions
 
 ---
 
-## **E2E Test Structure**
+## **API Endpoints**
 
-```
-tests/e2e/
-├── __init__.py
-├── conftest.py
-├── test_auth_e2e.py
-├── test_login.py
-├── test_register.py
-└── test_calculations_e2e.py
-```
+### **Calculation Endpoints (BREAD)**
 
-Each E2E test simulates real user behavior and validates frontend-backend integration.
+| Operation | Endpoint                    |
+| --------- | --------------------------- |
+| Browse    | `GET /calculations`         |
+| Read      | `GET /calculations/{id}`    |
+| Add       | `POST /calculations`        |
+| Edit      | `PUT /calculations/{id}`    |
+| Delete    | `DELETE /calculations/{id}` |
+
+All endpoints:
+
+* Require JWT authentication
+* Operate only on the user’s own data
+* Enforce strict input validation
 
 ---
 
-## **Running the Application with Docker**
+## **Running the Application**
+
+### **Using Docker (Recommended)**
 
 ```bash
 docker compose up --build
 ```
 
-### **Access Points**
+**Access Points**
 
-* Home → [http://localhost:8000](http://localhost:8000)
-* Login → [http://localhost:8000/login](http://localhost:8000/login)
-* Register → [http://localhost:8000/register](http://localhost:8000/register)
-* Dashboard → [http://localhost:8000/dashboard](http://localhost:8000/dashboard)
-* Swagger API Docs → [http://localhost:8000/docs](http://localhost:8000/docs)
+* Application → [http://localhost:8000](http://localhost:8000)
+* API Docs → [http://localhost:8000/docs](http://localhost:8000/docs)
+* pgAdmin → [http://localhost:5050](http://localhost:5050)
 
-Stop containers:
+Stop services:
 
 ```bash
 docker compose down
@@ -85,123 +153,107 @@ docker compose down
 
 ---
 
-## **Running Without Docker (Local Mode)**
+### **Running Locally**
 
 ```bash
-git clone https://github.com/nandanksingh/IS601_Assignment14
-cd IS601_Assignment14
+git clone https://github.com/nandanksingh/IS601_Final_Project
+cd IS601_Final_Project
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-Ensure PostgreSQL is running locally or update `DATABASE_URL` in the environment.
+Ensure PostgreSQL is running or update the `DATABASE_URL` environment variable.
 
 ---
 
-## **BREAD Calculation Endpoints**
+## **Testing Strategy**
 
-| Operation | Endpoint                    |
-| --------- | --------------------------- |
-| Browse    | GET `/calculations`         |
-| Read      | GET `/calculations/{id}`    |
-| Add       | POST `/calculations`        |
-| Edit      | PUT `/calculations/{id}`    |
-| Delete    | DELETE `/calculations/{id}` |
+The project uses a layered testing approach to ensure reliability and correctness.
 
-All endpoints:
+### **Unit Tests**
 
-* Require JWT authentication
-* Operate only on the logged-in user’s records
-* Validate inputs using Pydantic schemas
+* Calculation logic
+* Validation rules
+* Reporting aggregation
 
----
+### **Integration Tests**
 
-## **Front-End Calculation Features**
+* API routes
+* Database persistence
+* Authentication behavior
 
-* Create new calculations from dashboard
-* View calculation history
-* Edit existing calculations
-* Delete calculations safely
-* Client-side numeric validation
-* Unified error message handling
-* Automatic UI refresh after updates
+### **End-to-End (E2E) Tests**
 
----
-
-## **Testing**
-
-### **Unit & Integration Tests**
-
-```bash
-pytest -m "not e2e" --cov=app -v
-```
-
-### **Playwright End-to-End Tests**
-
-```bash
-pytest -m e2e
-```
-
-E2E tests verify:
+Using **Playwright**, E2E tests validate:
 
 * Registration and login flows
 * Auth-protected dashboard access
 * Full BREAD lifecycle
-* Invalid input handling
-* Unauthorized access prevention
+* Error handling scenarios
+* Frontend-backend interaction
+
+**Final Test Results**
+
+* 170+ tests passing
+* Over 96% code coverage
+* Zero failing CI checks
 
 ---
 
 ## **CI/CD Pipeline**
 
-The GitHub Actions pipeline automatically:
+The GitHub Actions pipeline fully automates quality assurance and deployment:
 
 1. Installs dependencies
-2. Spins up PostgreSQL
+2. Starts PostgreSQL service
 3. Runs unit and integration tests
-4. Enforces ≥90% coverage
+4. Enforces minimum coverage threshold
 5. Builds Docker images
-6. Runs Trivy security scans
+6. Runs Trivy vulnerability scans
 7. Pushes images to Docker Hub
 
-**Docker Image**
+### **Docker Image**
 
 ```
-nandanksingh/module14-bread-calculations:img-m14
+nandanksingh/is601-final-project:fp-img
 ```
 
 Docker Hub:
-[https://hub.docker.com/r/nandanksingh/module14-bread-calculations](https://hub.docker.com/r/nandanksingh/module14-bread-calculations)
+[https://hub.docker.com/r/nandanksingh/is601-final-project](https://hub.docker.com/r/nandanksingh/is601-final-project)
 
 ---
 
-## **Common Issues Faced & How They Were Solved**
+## **Challenges Faced and Solutions**
 
-| Issue                    | Cause                       | Solution                             |
-| ------------------------ | --------------------------- | ------------------------------------ |
-| Duplicate error messages | Multiple message containers | Centralized UI message handling      |
-| Login/register failures  | Endpoint mismatch           | Normalized frontend & backend routes |
-| Playwright flakiness     | Timing issues               | Added explicit waits and selectors   |
-| Static files 404         | Incorrect mount             | Verified `/static` mounting          |
-| Docker image too large   | Large build context         | Cleaned `.dockerignore`              |
-| DB connection errors     | Service startup order       | Added health checks & wait loops     |
+| Challenge               | Root Cause              | Resolution                            |
+| ----------------------- | ----------------------- | ------------------------------------- |
+| Calculation edge cases  | Inconsistent formulas   | Centralized logic via factory         |
+| Database startup issues | Service race conditions | Health checks and wait loops          |
+| E2E test flakiness      | UI timing               | Explicit waits and selectors          |
+| Authentication errors   | Token mismatches        | Unified JWT dependency                |
+| CI failures             | Env inconsistencies     | Aligned local, Docker, and CI configs |
+| Large image size        | Excess build context    | Optimized Dockerfile                  |
 
 ---
 
 ## **Reflection**
 
-Working on Assignment 14 was a valuable learning experience that helped me understand how real-world applications evolve from individual features into complete systems. Implementing full BREAD functionality required me to think beyond isolated API routes and focus on how data flows consistently between the database, backend logic, frontend UI, and automated tests.
+Developing this project significantly deepened my understanding of how full-stack applications are designed and maintained in real-world environments. Rather than focusing on isolated features, I had to think holistically about how backend logic, database models, frontend UI, automated tests, and deployment pipelines interact.
 
-One of the main challenges I faced was maintaining alignment across layers. Small mismatches—such as field names, validation rules, or endpoint paths—could break frontend behavior or cause Playwright tests to fail unexpectedly. I addressed this by carefully tracing requests end to end, reviewing API responses, and ensuring consistent validation logic using Pydantic schemas. Debugging Playwright failures also improved my understanding of real user behavior and timing issues in browser automation.
+One of the most valuable lessons was learning how small inconsistencies can ripple across the system. A minor validation mismatch or schema change could break frontend behavior, integration tests, or CI pipelines. Addressing these issues taught me the importance of strong contracts between components and disciplined testing.
 
-Another challenge was managing Docker builds and CI/CD reliability. Database readiness, test database creation, and coverage enforcement required careful configuration to avoid flaky pipeline runs. By adding health checks, wait loops, and clear test separation, I was able to create a stable and repeatable pipeline. Overall, this assignment strengthened my confidence in building full-stack applications that are secure, testable, and production-ready.
+Testing, particularly end-to-end testing, changed how I approached development. Playwright tests revealed real user interaction problems that backend tests alone could not expose. This helped me better understand usability, timing issues, and realistic workflows.
+
+Working with Docker and CI/CD pipelines also strengthened my DevOps skills. Managing database readiness, environment variables, and security scanning showed me how professional teams ensure reliability before deployment. Overall, this project greatly increased my confidence in building secure, maintainable, and production-ready web applications.
 
 ---
 
 ## **Conclusion**
 
-Assignment 14 successfully brought together backend development, frontend interaction, automated testing, containerization, and CI/CD practices into a single cohesive project. Implementing secure BREAD functionality showed how authenticated APIs, databases, and user interfaces must work together reliably. The extensive test coverage and Docker-based deployment reinforced professional development workflows. This final module not only improved my technical skills, but also gave me practical experience in designing, testing, and deploying a complete Python web application.
+This Final Project demonstrates a complete, professional web application built using modern Python technologies and industry best practices. It integrates secure authentication, advanced business logic, database persistence, frontend interaction, automated testing, containerization, and CI/CD automation into a cohesive system.
+
+The project not only satisfies functional requirements but also reflects thoughtful design, strong security practices, and disciplined engineering workflows. Through this experience, I gained practical insight into how real-world applications are built, tested, and deployed, making this project a strong foundation for future work in backend, full-stack, and DevOps-focused roles.
 
 ---

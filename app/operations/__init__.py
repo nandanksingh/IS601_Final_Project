@@ -1,93 +1,55 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Date: 11/17/2025
-# Assignment-11: Implement and Test a Calculation Model
-# FastAPI Calculator Logic (Reusable Arithmetic Operations)
+# Final Project: Arithmetic Operations Package
 # File: app/operations/__init__.py
 # ----------------------------------------------------------
 # Description:
-# Stateless arithmetic operations used throughout the application.
-# These functions:
-#   • Validate numeric input
-#   • Perform Add, Subtract, Multiply, Divide
-#   • Provide structured logging for debugging
+# Provides all arithmetic operations used across the project:
+#   • Basic: add, subtract, multiply, divide
+#   • Advanced: power, modulus, percentage
 #
-# Used by:
-#   • FastAPI endpoints 
-#   • CalculationFactory 
-#   • Calculation SQLAlchemy model 
+# These functions are imported by:
+#   • Unit tests (test_calculator.py)
+#   • CalculationFactory
+#   • Calculation CRUD routes
+#
+# This file re-exports operations so tests can import:
+#   from app.operations import add, power, percentage
 # ----------------------------------------------------------
 
-import logging
-from typing import Union
+from .calc_operations import (
+    add,
+    subtract,
+    multiply,
+    divide,
+    power,
+    modulus,
+    percentage,
+    AddOperation,
+    SubtractOperation,
+    MultiplyOperation,
+    DivideOperation,
+    PowerOperation,
+    ModulusOperation,
+    PercentageOperation,
+)
 
-# ----------------------------------------------------------
-# Type Alias and Logger Configuration
-# ----------------------------------------------------------
-Number = Union[int, float]
+__all__ = [
+    # function exports
+    "add",
+    "subtract",
+    "multiply",
+    "divide",
+    "power",
+    "modulus",
+    "percentage",
 
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
-
-
-# ----------------------------------------------------------
-# Helper: Validate Numeric Input
-# ----------------------------------------------------------
-def validate_number(value: Number) -> Number:
-    """
-    Ensure that the provided value is numeric.
-    Raises:
-        ValueError: If input is not int or float.
-    """
-    if not isinstance(value, (int, float)):
-        logger.error(f"Invalid input type: {type(value)} - must be numeric.")
-        raise ValueError("Input must be numeric (int or float).")
-    return value
-
-
-# ----------------------------------------------------------
-# Arithmetic Operations
-# ----------------------------------------------------------
-def add(a: Number, b: Number) -> float:
-    """Perform addition."""
-    a, b = validate_number(a), validate_number(b)
-    result = a + b
-    logger.info(f"Add operation: {a} + {b} = {result}")
-    return float(result)
-
-
-def subtract(a: Number, b: Number) -> float:
-    """Perform subtraction."""
-    a, b = validate_number(a), validate_number(b)
-    result = a - b
-    logger.info(f"Subtract operation: {a} - {b} = {result}")
-    return float(result)
-
-
-def multiply(a: Number, b: Number) -> float:
-    """Perform multiplication."""
-    a, b = validate_number(a), validate_number(b)
-    result = a * b
-    logger.info(f"Multiply operation: {a} * {b} = {result}")
-    return float(result)
-
-
-def divide(a: Number, b: Number) -> float:
-    """
-    Perform division with zero protection.
-    Raises:
-        ValueError: When attempting to divide by zero.
-    """
-    a, b = validate_number(a), validate_number(b)
-    if b == 0:
-        logger.warning(f"Division by zero attempt: a={a}, b={b}")
-        raise ValueError("Division by zero is not allowed.")
-    result = a / b
-    logger.info(f"Divide operation: {a} / {b} = {result}")
-    return float(result)
-
-
-# ----------------------------------------------------------
-# Public Exports
-# ----------------------------------------------------------
-__all__ = ["add", "subtract", "multiply", "divide"]
+    # class exports
+    "AddOperation",
+    "SubtractOperation",
+    "MultiplyOperation",
+    "DivideOperation",
+    "PowerOperation",
+    "ModulusOperation",
+    "PercentageOperation",
+]

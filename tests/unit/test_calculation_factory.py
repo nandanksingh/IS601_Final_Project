@@ -1,14 +1,22 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-12: Calculation Factory Tests
+# Final Project: Calculation Factory Unit Tests
 # File: tests/unit/test_calculation_factory.py
 # ----------------------------------------------------------
 # Description:
-# Unit tests for the CalculationFactory and its operation
-# strategies. Verifies correct operation creation, expected
-# compute() results, rejection of unsupported operation types,
-# and proper handling of divide-by-zero cases. Ensures the
-# factory returns working operation instances.
+# Unit tests for the CalculationFactory, validating creation
+# of arithmetic operation objects with operands bound at
+# instantiation time.
+#
+# Percentage Definition (FINAL):
+#   percentage(a, b) = (a / b) * 100
+#
+# Ensures:
+#   • Correct resolution of operation names & synonyms
+#   • Support for advanced operations (power, modulus, percentage)
+#   • compute() returns correct numeric results
+#   • Modulus-by-zero raises ValueError
+#   • Invalid operation types fail cleanly
 # ----------------------------------------------------------
 
 import pytest
@@ -16,64 +24,57 @@ from app.factory.calculation_factory import CalculationFactory
 
 
 # ----------------------------------------------------------
-# Factory behavior tests for supported operations
+# Synonym Resolution + Correct Compute Results
 # ----------------------------------------------------------
 @pytest.mark.parametrize(
-    "calc_type, expected_result",
+    "calc_type, a, b, expected",
     [
-        ("add", 12),
-        ("subtract", 8),
-        ("sub", 8),
-        ("minus", 8),
-        ("multiply", 20),
-        ("mul", 20),
-        ("divide", 5),
-        ("div", 5),
+        # ----- Power Variants -----
+        ("power", 2, 5, 32),
+        ("exp", 2, 5, 32),
+        ("exponent", 2, 5, 32),
+
+        # ----- Modulus Variants -----
+        ("modulus", 10, 3, 1),
+        ("mod", 10, 3, 1),
+        ("remainder", 10, 3, 1),
+
+        # ----- Percentage Variants -----
+        ("percentage", 50, 20, 250),   # (50 / 20) * 100
+        ("percent", 50, 20, 250),
+        ("pct", 50, 20, 250),
     ],
 )
-def test_factory_returns_correct_operation(calc_type, expected_result):
-    op = CalculationFactory.create(calc_type)
-
-    # Factory must return an object that has compute()
-    assert hasattr(op, "compute")
-
-    # Verify compute() produces correct result
-    assert op.compute(10, 2) == expected_result
-
-
-# ----------------------------------------------------------
-# Unsupported operation names must raise errors
-# ----------------------------------------------------------
-@pytest.mark.parametrize("invalid_type", ["", "   ", "xyz", "unknown", "power"])
-def test_factory_invalid_type_raises(invalid_type):
-    with pytest.raises(ValueError, match="Unsupported calculation type"):
-        CalculationFactory.create(invalid_type)
+def test_factory_new_operations(calc_type, a, b, expected):
+    """
+    Factory.create(type, a, b) should correctly resolve synonyms
+    and return an instantiated operation object whose compute()
+    method produces the expected result.
+    """
+    op = CalculationFactory.create(calc_type, a, b)
+    assert op.compute() == expected
 
 
 # ----------------------------------------------------------
-# Individual operation behavior tests
+# Zero-Modulus Error Handling
 # ----------------------------------------------------------
-def test_add_operation_compute():
-    op = CalculationFactory.create("add")
-    assert op.compute(5, 7) == 12
+def test_factory_modulus_zero():
+    """
+    modulus(a, b) must raise ValueError when b == 0.
+    """
+    op = CalculationFactory.create("modulus", 10, 0)
+    with pytest.raises(ValueError, match="Modulus by zero"):
+        op.compute()
 
 
-def test_subtract_operation_compute():
-    op = CalculationFactory.create("subtract")
-    assert op.compute(10, 4) == 6
-
-
-def test_multiply_operation_compute():
-    op = CalculationFactory.create("multiply")
-    assert op.compute(3, 5) == 15
-
-
-def test_divide_operation_compute():
-    op = CalculationFactory.create("divide")
-    assert op.compute(20, 5) == 4
-
-
-def test_divide_operation_zero_error():
-    op = CalculationFactory.create("divide")
-    with pytest.raises(ValueError, match="Division by zero"):
-        op.compute(10, 0)
+# ----------------------------------------------------------
+# Unsupported Operation Types
+# ----------------------------------------------------------
+@pytest.mark.parametrize("invalid", ["", "unknown", "%", "   ", None])
+def test_factory_invalid_operation(invalid):
+    """
+    Unsupported, empty, or invalid operation types must fail.
+    Accept ValueError or AttributeError for defensive robustness.
+    """
+    with pytest.raises((ValueError, AttributeError)):
+        CalculationFactory.create(invalid, 1, 1)

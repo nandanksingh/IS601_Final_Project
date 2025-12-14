@@ -37,22 +37,28 @@
 body {
     margin: 0;
     font-family: "Segoe UI", Arial, sans-serif;
-    background: linear-gradient(
-        135deg,
-        var(--primary-bg1),
-        var(--primary-bg2),
-        var(--primary-bg3),
-        var(--primary-bg4)
-    );
+    background: linear-gradient(135deg,
+            var(--primary-bg1),
+            var(--primary-bg2),
+            var(--primary-bg3),
+            var(--primary-bg4));
     background-size: 200% 200%;
     animation: shiftGradient 9s ease infinite;
     color: var(--white);
 }
 
 @keyframes shiftGradient {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
 }
 
 /* ----------------------------------------------------------
@@ -252,9 +258,25 @@ th {
 }
 
 /* ----------------------------------------------------------
+   Report Summary Box (NEW for Assignment 14)
+---------------------------------------------------------- */
+.report-box {
+    background: rgba(255, 255, 255, 0.26);
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    margin-top: 12px;
+    backdrop-filter: blur(10px);
+    color: #000;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+/* ----------------------------------------------------------
    Responsive Adjustments
 ---------------------------------------------------------- */
 @media (max-width: 600px) {
+
     .center-box,
     .dashboard-container {
         width: 90%;

@@ -4,39 +4,38 @@
 # File: tests/e2e/conftest.py
 # ----------------------------------------------------------
 # Description:
-# Centralized pytest fixtures for all End-to-End (E2E) tests.
-# This file provides:
+# Central pytest fixture hub for all E2E tests.
+# Provides:
 #   • FastAPI readiness check
-#   • A single Chromium browser instance per test session
-#   • A fresh isolated browser page for each test
+#   • A single Playwright browser instance (session-wide)
+#   • A fresh clean page for each test
 #
 # IMPORTANT:
-# Pytest auto-discovers fixtures ONLY from files named
-# `conftest.py`. Do not rename this file.
+# - We DO NOT create sync_playwright() manually here.
+# - We rely on pytest-playwright's built-in fixtures.
+# - This avoids the "Sync API inside asyncio loop" error.
 # ----------------------------------------------------------
 
 import os
 import time
 import pytest
 import requests
-from playwright.sync_api import sync_playwright
 
-# Base URL for E2E tests (Docker / CI compatible)
 BASE_URL = os.getenv("E2E_BASE_URL", "http://localhost:8000")
 
 
 # ----------------------------------------------------------
-# FastAPI Health Check Helper
+# FastAPI Health Check
 # ----------------------------------------------------------
 def wait_for_app_ready(url=f"{BASE_URL}/health", timeout=30):
     """
     Poll the /health endpoint until FastAPI is ready.
-    Fails the test session if the server does not start.
+    Prevents E2E tests from running before the server is live.
     """
     for _ in range(timeout):
         try:
-            response = requests.get(url)
-            if response.status_code == 200:
+            res = requests.get(url)
+            if res.status_code == 200:
                 return
         except Exception:
             pass
@@ -46,30 +45,35 @@ def wait_for_app_ready(url=f"{BASE_URL}/health", timeout=30):
 
 
 # ----------------------------------------------------------
-# Playwright Browser Fixture (Session Scoped)
+# BROWSER FIXTURE (session scoped)
+# Uses pytest-playwright built-in 'browser_type' fixture
 # ----------------------------------------------------------
 @pytest.fixture(scope="session")
-def browser():
+def browser(browser_type):
     """
-    Launch a single Chromium browser for the entire test session.
-    Headless mode ensures CI compatibility.
+    Launch a single Chromium instance for all tests.
+
+    NOTE:
+    - We do NOT call sync_playwright().
+    - browser_type is provided automatically by pytest-playwright.
     """
     wait_for_app_ready()
-
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        yield browser
-        browser.close()
+    browser = browser_type.launch(headless=True)
+    yield browser
+    browser.close()
 
 
 # ----------------------------------------------------------
-# Playwright Page Fixture (Function Scoped)
+# PAGE FIXTURE (function scoped)
 # ----------------------------------------------------------
 @pytest.fixture
 def page(browser):
     """
-    Provides a clean browser context and page for each test.
-    Ensures test isolation and prevents state leakage.
+    Provides:
+      • Isolated browser context
+      • Fresh new page per test
+
+    Prevents session leakage between tests.
     """
     context = browser.new_context()
     page = context.new_page()

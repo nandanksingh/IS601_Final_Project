@@ -1,6 +1,6 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment 14: Complete BREAD Functionality for Calculations
+# Final Project: Complete BREAD Functionality for Calculations
 # File: docker-compose.yml
 #
 # Description:
@@ -12,7 +12,7 @@
 #   • Pytest container for CI testing
 # ----------------------------------------------------------
 
-name: Modular-FastApi-Calculator
+name: modular-fastapi-calculator
 
 services:
 
@@ -20,11 +20,11 @@ services:
   # FASTAPI APPLICATION
   # --------------------------------------------------------
   app:
-    container_name: m14_fastapi_app
+    container_name: fp_fastapi_app
     build:
       context: .
       dockerfile: Dockerfile
-    image: nandanksingh/module14-bread-calculations:img-m14
+    image: nandanksingh/final-project-calculations:fp-img
     restart: always
     env_file:
       - .env
@@ -44,7 +44,7 @@ services:
   # POSTGRES DATABASE
   # --------------------------------------------------------
   db:
-    container_name: m14_postgres
+    container_name: fp_postgres
     image: postgres:15
     restart: always
     environment:
@@ -67,7 +67,7 @@ services:
   # PGADMIN
   # --------------------------------------------------------
   pgadmin:
-    container_name: m14_pgadmin
+    container_name: fp_pgadmin
     image: dpage/pgadmin4
     restart: always
     depends_on:
@@ -87,11 +87,11 @@ services:
   # PYTEST (INTEGRATION + UNIT TESTS)
   # --------------------------------------------------------
   tests:
-    container_name: m14_tests
+    container_name: fp_tests
     build:
       context: .
       dockerfile: Dockerfile
-    image: m14_tests_image:img-m14
+    image: fp_tests_image:fp-img
     depends_on:
       db:
         condition: service_healthy

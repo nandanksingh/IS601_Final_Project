@@ -1,10 +1,10 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment 14: Complete BREAD + CI/CD Pipeline
+# Final Project: Complete BREAD + CI/CD Pipeline
 # File: .github/workflows/test.yml
 # ----------------------------------------------------------
 # Description:
-# GitHub Actions CI/CD workflow for Assignment 14.
+# GitHub Actions CI/CD workflow for Final Project.
 # Includes:
 #   • Unit + Integration Tests (E2E skipped)
 #   • PostgreSQL service for test database
@@ -13,7 +13,7 @@
 #   • Docker Hub image build & push
 # ----------------------------------------------------------
 
-name: Assignment 14 - CI/CD Pipeline
+name: Final Project - CI/CD Pipeline
 
 on:
   push:
@@ -39,17 +39,16 @@ jobs:
         env:
           POSTGRES_USER: ps_user
           POSTGRES_PASSWORD: ps_password
-          POSTGRES_DB: calc_m13_db
+          POSTGRES_DB: final_project_db
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U ps_user -d calc_m13_db"
+          --health-cmd="pg_isready -U ps_user -d final_project_db"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=8
 
     steps:
-
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -60,7 +59,7 @@ jobs:
 
       - name: Install Dependencies
         env:
-          DATABASE_URL: postgresql://ps_user:ps_password@localhost:5432/calc_m13_db
+          DATABASE_URL: postgresql://ps_user:ps_password@localhost:5432/final_project_db
         run: |
           python -m venv venv
           source venv/bin/activate
@@ -70,14 +69,14 @@ jobs:
       - name: Wait for PostgreSQL to be ready
         run: |
           for i in {1..30}; do
-            pg_isready -h localhost -U ps_user -d calc_m13_db && break
+            pg_isready -h localhost -U ps_user -d final_project_db && break
             echo "Waiting for PostgreSQL..."
             sleep 1
           done
 
       - name: Run Unit + Integration Tests (Skip E2E)
         env:
-          DATABASE_URL: postgresql://ps_user:ps_password@localhost:5432/calc_m13_db
+          DATABASE_URL: postgresql://ps_user:ps_password@localhost:5432/final_project_db
         run: |
           source venv/bin/activate
           pytest -m "not e2e" \
@@ -98,12 +97,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build Docker Image for Security Scan
-        run: docker build -t module14_app_image:img_m14 .
+        run: docker build -t is601-final-project:fp-img .
 
       - name: Run Trivy Vulnerability Scan
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: module14_app_image:img_m14
+          image-ref: is601-final-project:fp-img
           format: table
           exit-code: 0
           ignore-unfixed: true
@@ -119,7 +118,6 @@ jobs:
     environment: production
 
     steps:
-
       - uses: actions/checkout@v4
 
       - name: Docker Setup Buildx
@@ -137,11 +135,11 @@ jobs:
           context: .
           push: true
           tags: |
-            nandanksingh/module14-bread-calculations:img-m14
-            nandanksingh/module14-bread-calculations:${{ github.sha }}
+            nandanksingh/is601-final-project:fp-img
+            nandanksingh/is601-final-project:${{ github.sha }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=registry,ref=nandanksingh/module14-bread-calculations:cache
+          cache-from: type=registry,ref=nandanksingh/is601-final-project:cache
           cache-to: type=inline,mode=max
 
       - name: Verify Image Push
-        run: docker pull nandanksingh/module14-bread-calculations:img-m14
+        run: docker pull nandanksingh/is601-final-project:fp-img

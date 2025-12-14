@@ -1,15 +1,22 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-12: Arithmetic Operations Module
+# Final Project: Extended Arithmetic Operations Module
 # File: app/operations/calc_operations.py
 # ----------------------------------------------------------
 # Description:
-# Defines core arithmetic operations used throughout the
-# calculator system. Provides both pure function-based
-# operations and class-based operation objects, ensuring
-# strict numeric validation and predictable behavior. These
-# utilities support the factory pattern and unit testing
-# requirements across the project.
+# Defines all arithmetic operations used across the application.
+#
+# Includes:
+#   • Function-based arithmetic operations
+#   • Class-based operation objects used by the CalculationFactory
+#
+# New operations added for the final project:
+#   • power(a, b)
+#   • modulus(a, b)
+#   • percentage(a, b)   → defined as (a / b) * 100
+#
+# All operations follow strict numeric validation and raise
+# predictable errors for invalid inputs (e.g., divide by zero).
 # ----------------------------------------------------------
 
 from typing import Union
@@ -19,19 +26,17 @@ Number = Union[int, float]
 
 
 # ----------------------------------------------------------
-# Shared numeric validator for all arithmetic operations
-# Ensures input values are numeric and converts them to float
+# Shared validator (ensures numeric input)
 # ----------------------------------------------------------
 def _validate(value: Number) -> float:
+    """Ensure input is numeric and return as float."""
     if not isinstance(value, (int, float)):
         raise ValueError("Input must be numeric.")
     return float(value)
 
 
 # ----------------------------------------------------------
-# Function-based operations
-# These are directly used in unit tests and must preserve
-# exact error messages and numeric validation behavior
+# FUNCTION-BASED OPERATIONS (core logic)
 # ----------------------------------------------------------
 def add(a: Number, b: Number) -> float:
     a, b = _validate(a), _validate(b)
@@ -56,13 +61,39 @@ def divide(a: Number, b: Number) -> float:
 
 
 # ----------------------------------------------------------
-# Class-based operations
-# These are used by CalculationFactory to construct objects
-# that encapsulate specific arithmetic behaviors
+# NEW FUNCTION-BASED OPERATIONS
+# ----------------------------------------------------------
+def power(a: Number, b: Number) -> float:
+    """Compute a raised to power b."""
+    a, b = _validate(a), _validate(b)
+    return a ** b
+
+
+def modulus(a: Number, b: Number) -> float:
+    """Compute a % b with zero-check."""
+    a, b = _validate(a), _validate(b)
+    if b == 0:
+        raise ValueError("Modulus by zero")
+    return a % b
+
+
+def percentage(a: Number, b: Number) -> float:
+    """
+    Compute (a / b) * 100 to find what percent A is of B.
+    
+    Example:
+        a = 5, b = 15 → (5 / 15) * 100 = 33.33%
+    """
+    a, b = _validate(a), _validate(b)
+    if b == 0:
+        raise ValueError("Division by zero")
+    return (a / b) * 100.0
+
+
+# ----------------------------------------------------------
+# CLASS-BASED OPERATIONS (used by CalculationFactory)
 # ----------------------------------------------------------
 class AddOperation:
-    """Perform addition using a stored pair of operands."""
-
     def __init__(self, a: Number, b: Number):
         self.a = a
         self.b = b
@@ -72,8 +103,6 @@ class AddOperation:
 
 
 class SubtractOperation:
-    """Perform subtraction using stored operands."""
-
     def __init__(self, a: Number, b: Number):
         self.a = a
         self.b = b
@@ -83,8 +112,6 @@ class SubtractOperation:
 
 
 class MultiplyOperation:
-    """Perform multiplication using stored operands."""
-
     def __init__(self, a: Number, b: Number):
         self.a = a
         self.b = b
@@ -94,8 +121,6 @@ class MultiplyOperation:
 
 
 class DivideOperation:
-    """Perform safe division with validation."""
-
     def __init__(self, a: Number, b: Number):
         self.a = a
         self.b = b
@@ -104,14 +129,55 @@ class DivideOperation:
         return divide(self.a, self.b)
 
 
-# Allow clean wildcard imports in other modules
+class PowerOperation:
+    def __init__(self, a: Number, b: Number):
+        self.a = a
+        self.b = b
+
+    def compute(self) -> float:
+        return power(self.a, self.b)
+
+
+class ModulusOperation:
+    def __init__(self, a: Number, b: Number):
+        self.a = a
+        self.b = b
+
+    def compute(self) -> float:
+        return modulus(self.a, self.b)
+
+
+class PercentageOperation:
+    """
+    Percentage defined as: (a / b) * 100.
+    """
+    def __init__(self, a: Number, b: Number):
+        self.a = a
+        self.b = b
+
+    def compute(self) -> float:
+        return percentage(self.a, self.b)
+
+
+# ----------------------------------------------------------
+# Exported names
+# ----------------------------------------------------------
 __all__ = [
+    # Functions
     "add",
     "subtract",
     "multiply",
     "divide",
+    "power",
+    "modulus",
+    "percentage",
+
+    # Classes
     "AddOperation",
     "SubtractOperation",
     "MultiplyOperation",
     "DivideOperation",
+    "PowerOperation",
+    "ModulusOperation",
+    "PercentageOperation",
 ]

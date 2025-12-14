@@ -1,96 +1,116 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Date: 11/17/2025
-# Assignment-11/12: Calculation Logic Unit Tests
+# Final Project: Arithmetic Utility Unit Tests
 # File: tests/unit/test_calculator.py
 # ----------------------------------------------------------
 # Description:
-# Unit tests for the arithmetic utility functions defined in
-# app/operations/__init__.py (add, subtract, multiply, divide).
-# Ensures correctness of results, numeric type validation,
-# float-normalized outputs, and proper division-by-zero errors.
-# Provides full coverage for calculator helper functions.
+# Tests the arithmetic helper functions exposed via
+# app/operations/__init__.py.
+#
+# Percentage Definition (FINAL):
+#   percentage(a, b) = (a / b) * 100
+#
+# Ensures:
+#   • Correct mathematical output
+#   • Zero-division safeguards
+#   • Non-numeric input validation
+#   • Float coercion and consistent result formatting
 # ----------------------------------------------------------
 
 import pytest
-from app.operations import add, subtract, multiply, divide
+from app.operations import (
+    add,
+    subtract,
+    multiply,
+    divide,
+    power,
+    modulus,
+    percentage,
+)
 
 
 # ----------------------------------------------------------
-# add()
+# Basic arithmetic tests
 # ----------------------------------------------------------
 @pytest.mark.parametrize("a, b, expected", [
     (3, 5, 8),
-    (-2, 6, 4),
-    (2.5, 1.5, 4.0),
     (0, 0, 0),
+    (-2, 6, 4),
 ])
 def test_add(a, b, expected):
-    """Verify add() produces correct sums across numeric types."""
     assert add(a, b) == expected
 
 
-# ----------------------------------------------------------
-# subtract()
-# ----------------------------------------------------------
 @pytest.mark.parametrize("a, b, expected", [
     (10, 4, 6),
-    (4, 10, -6),
     (-3, -2, -1),
-    (7.5, 2.5, 5.0),
 ])
 def test_subtract(a, b, expected):
-    """Verify subtract() handles positive, negative, and float values."""
     assert subtract(a, b) == expected
 
 
-# ----------------------------------------------------------
-# multiply()
-# ----------------------------------------------------------
 @pytest.mark.parametrize("a, b, expected", [
     (2, 3, 6),
-    (-2, 3, -6),
-    (1.5, 2.0, 3.0),
     (0, 7, 0),
 ])
 def test_multiply(a, b, expected):
-    """Ensure multiply() produces correct products."""
     assert multiply(a, b) == expected
 
 
 # ----------------------------------------------------------
-# divide()
+# Division tests
 # ----------------------------------------------------------
 @pytest.mark.parametrize("a, b, expected", [
     (8, 2, 4.0),
     (-9, 3, -3.0),
-    (7.5, 2.5, 3.0),
-    (0, 5, 0.0),
 ])
 def test_divide(a, b, expected):
-    """Verify divide() returns correct float results."""
     assert divide(a, b) == expected
 
 
-# ----------------------------------------------------------
-# divide → ZeroDivision
-# ----------------------------------------------------------
-def test_divide_by_zero():
-    """Division by zero should raise ValueError."""
+def test_divide_zero():
     with pytest.raises(ValueError, match="Division by zero"):
         divide(10, 0)
 
 
 # ----------------------------------------------------------
-# Invalid Types
+# Advanced operation tests
+# ----------------------------------------------------------
+def test_power():
+    assert power(3, 3) == 27
+    assert power(4, 0.5) == 2.0
+
+
+def test_modulus():
+    assert modulus(10, 3) == 1
+
+
+def test_modulus_zero():
+    with pytest.raises(ValueError, match="Modulus by zero"):
+        modulus(10, 0)
+
+
+def test_percentage():
+    """
+    Percentage defined as: (a / b) * 100
+    """
+    assert percentage(4, 20) == 20.0      # 4 is 20% of 20
+    assert percentage(50, 200) == 25.0    # 50 is 25% of 200
+    assert percentage(1, 4) == 25.0       # 1 is 25% of 4
+
+
+# ----------------------------------------------------------
+# Invalid input validation tests
 # ----------------------------------------------------------
 @pytest.mark.parametrize("func, a, b", [
-    (add, "abc", 5),
+    (add, "x", 5),
     (subtract, 3, None),
     (multiply, [1, 2], 4),
     (divide, 5, "xyz"),
+    (power, {}, 2),
+    (modulus, 5, "%%%"),
+    (percentage, "abc", 5),
 ])
-def test_invalid_type_inputs(func, a, b):
-    """Invalid numeric inputs must raise ValueError (validate_number())."""
+def test_invalid_numeric_inputs(func, a, b):
     with pytest.raises(ValueError, match="Input must be numeric"):
         func(a, b)

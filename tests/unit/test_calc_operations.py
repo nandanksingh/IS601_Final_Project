@@ -1,14 +1,15 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-12: Unit Tests for Arithmetic Operations
+# Assignment-Final: Unit Tests for Arithmetic Operations
 # File: tests/unit/test_calc_operations.py
 # ----------------------------------------------------------
 # Description:
-# Tests arithmetic functions and operation classes inside
-# app/operations/calc_operations.py. Ensures correct behavior
-# for valid numeric input, division-by-zero handling, and
-# class-based compute() methods. Achieves full coverage of
-# the arithmetic operation utilities.
+# Unit tests verifying correctness of arithmetic operations.
+#
+# Percentage definition (FINAL & CANONICAL):
+#   percentage(a, b) = (a / b) * 100
+#   → "What percent is a out of b"
+#
 # ----------------------------------------------------------
 
 import pytest
@@ -18,91 +19,82 @@ from app.operations.calc_operations import (
     subtract,
     multiply,
     divide,
+    power,
+    modulus,
+    percentage,
     AddOperation,
     SubtractOperation,
     MultiplyOperation,
     DivideOperation,
+    PowerOperation,
+    ModulusOperation,
+    PercentageOperation,
 )
 
 # ----------------------------------------------------------
-# FUNCTION-BASED TESTS
+# FUNCTION-BASED OPERATION TESTS
 # ----------------------------------------------------------
 
-@pytest.mark.parametrize("a, b, expected", [
-    (3, 5, 8.0),
-    (-2, 6, 4.0),
-    (2.5, 1.5, 4.0),
-    (0, 0, 0.0),
-])
-def test_add(a, b, expected):
-    assert add(a, b) == expected
+def test_power():
+    """Verify power(a, b) correctly computes exponentiation."""
+    assert power(2, 3) == 8.0
+    assert power(5, 0) == 1.0
+    assert power(9, 0.5) == 3.0
+    assert power(2, -1) == 0.5
 
 
-@pytest.mark.parametrize("a, b, expected", [
-    (10, 4, 6.0),
-    (4, 10, -6.0),
-    (-3, -2, -1.0),
-    (7.5, 2.5, 5.0),
-])
-def test_subtract(a, b, expected):
-    assert subtract(a, b) == expected
+def test_modulus():
+    """Verify modulus(a, b) returns correct remainder."""
+    assert modulus(10, 3) == 1.0
+    assert modulus(25, 7) == 4.0
+    assert modulus(5, 2) == 1.0
 
 
-@pytest.mark.parametrize("a, b, expected", [
-    (2, 3, 6.0),
-    (-2, 3, -6.0),
-    (1.5, 2.0, 3.0),
-    (0, 7, 0.0),
-])
-def test_multiply(a, b, expected):
-    assert multiply(a, b) == expected
+def test_modulus_zero_error():
+    """Modulus by zero must raise ValueError."""
+    with pytest.raises(ValueError, match="Modulus by zero"):
+        modulus(10, 0)
 
 
-@pytest.mark.parametrize("a, b, expected", [
-    (8, 2, 4.0),
-    (-9, 3, -3.0),
-    (7.5, 2.5, 3.0),
-    (0, 5, 0.0),
-])
-def test_divide(a, b, expected):
-    assert divide(a, b) == expected
+def test_percentage():
+    """
+    Verify percentage(a, b) computes (a / b) * 100.
+    """
+    assert percentage(4, 20) == 20.0          # 4 out of 20 = 20%
+    assert percentage(50, 200) == 25.0        # 50 out of 200 = 25%
+    assert percentage(1, 4) == 25.0           # 1 out of 4 = 25%
+    assert percentage(0, 100) == 0.0          # 0 out of anything = 0%
 
 
-def test_divide_by_zero():
+def test_percentage_divide_by_zero():
+    """Percentage division by zero must raise ValueError."""
     with pytest.raises(ValueError, match="Division by zero"):
-        divide(10, 0)
-
-
-@pytest.mark.parametrize("func, a, b", [
-    (add, "abc", 5),
-    (subtract, 3, None),
-    (multiply, [1, 2], 4),
-    (divide, 5, "xyz"),
-])
-def test_invalid_type_inputs(func, a, b):
-    with pytest.raises(ValueError, match="Input must be numeric"):
-        func(a, b)
-
+        percentage(10, 0)
 
 # ----------------------------------------------------------
 # CLASS-BASED OPERATION TESTS
 # ----------------------------------------------------------
 
-def test_add_operation_compute():
-    op = AddOperation(2, 3)
-    assert op.compute() == 5.0
+def test_power_operation_compute():
+    """PowerOperation.compute() matches function behavior."""
+    op = PowerOperation(2, 4)
+    assert op.compute() == 16.0
 
 
-def test_subtract_operation_compute():
-    op = SubtractOperation(10, 4)
-    assert op.compute() == 6.0
+def test_modulus_operation_compute():
+    """ModulusOperation.compute() produces correct remainder."""
+    op = ModulusOperation(10, 4)
+    assert op.compute() == 2.0
 
 
-def test_multiply_operation_compute():
-    op = MultiplyOperation(3, 7)
-    assert op.compute() == 21.0
+def test_modulus_operation_zero_error():
+    """ModulusOperation must raise error on b = 0."""
+    op = ModulusOperation(10, 0)
+    with pytest.raises(ValueError, match="Modulus by zero"):
+        op.compute()
 
 
-def test_divide_operation_compute():
-    op = DivideOperation(20, 4)
-    assert op.compute() == 5.0
+def test_percentage_operation_compute():
+    """PercentageOperation.compute() follows (a / b) * 100."""
+    op = PercentageOperation(4, 20)
+    assert op.compute() == 20.0

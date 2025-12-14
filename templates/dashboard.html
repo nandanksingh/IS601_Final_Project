@@ -1,31 +1,41 @@
 <!-- ----------------------------------------------------------
      Author: Nandan Kumar
-     Assignment 14: Dashboard Page
+     Final Project: Dashboard Page
      File: templates/dashboard.html
 
      Description:
-     Authenticated dashboard for managing calculations.
-     Allows users to create new calculations and manage
-     existing ones using view and edit modal popups.
+     Authenticated dashboard for performing and managing all
+     basic and advanced calculation types (Add, Subtract,
+     Multiply, Divide, Power, Modulus, Percentage).
+     Includes full CRUD operations, modal-based editing/viewing,
+     and a report summary section powered by analytics API.
 ----------------------------------------------------------- -->
 
 {% extends "base.html" %}
 {% block content %}
 
 <script>
-    let editId = null;
+    let editId = null;  // Tracks which calculation is being edited
 
+    // ----------------------------------------------------------
+    // On Page Load: Verify authentication and populate data
+    // ----------------------------------------------------------
     document.addEventListener("DOMContentLoaded", () => {
         const token = localStorage.getItem("access_token");
+
+        // Redirect if not logged in
         if (!token) {
             window.location.href = "/login";
             return;
         }
-        loadHistory();
+
+        loadHistory();         // Render calculation history table
+        loadReportSummary();   // Render analytics summary
     });
 
     // ----------------------------------------------------------
     // CREATE NEW CALCULATION
+    // Sends POST request → updates UI → refreshes analytics
     // ----------------------------------------------------------
     async function createCalculation(e) {
         e.preventDefault();
@@ -37,9 +47,15 @@
         const a = Number(document.getElementById("numA").value);
         const b = Number(document.getElementById("numB").value);
 
+        // Basic client-side validation (prevents unnecessary API hits)
         if (type === "divide" && b === 0) {
             msg.style.color = "red";
             msg.textContent = "Division by zero is not allowed";
+            return;
+        }
+        if (type === "modulus" && b === 0) {
+            msg.style.color = "red";
+            msg.textContent = "Modulus by zero is not allowed";
             return;
         }
 
@@ -52,9 +68,11 @@
             body: JSON.stringify({ type, a, b })
         });
 
+        // Handle validation / error messages from API
         if (!res.ok) {
+            const err = await res.json();
             msg.style.color = "red";
-            msg.textContent = "Calculation failed";
+            msg.textContent = err.detail || "Calculation failed";
             return;
         }
 
@@ -64,10 +82,12 @@
 
         document.getElementById("createForm").reset();
         loadHistory();
+        loadReportSummary();
     }
 
     // ----------------------------------------------------------
-    // LOAD HISTORY
+    // LOAD CALCULATION HISTORY (TABLE)
+    // Fetches user's calculations and builds rows dynamically
     // ----------------------------------------------------------
     async function loadHistory() {
         const body = document.getElementById("historyTableBody");
@@ -80,7 +100,7 @@
         body.innerHTML = "";
 
         data.forEach(item => {
-            const d = new Date(item.created_at).toLocaleString();
+            const timestamp = new Date(item.created_at).toLocaleString();
 
             body.innerHTML += `
                 <tr>
@@ -88,7 +108,7 @@
                     <td>${item.a}</td>
                     <td>${item.b}</td>
                     <td>${item.result}</td>
-                    <td>${d}</td>
+                    <td>${timestamp}</td>
                     <td>
                         <button class="btn-small" onclick="viewCalc('${item.id}')">View</button>
                         <button class="btn-small" onclick="openEdit('${item.id}', '${item.type}', ${item.a}, ${item.b})">Edit</button>
@@ -100,7 +120,7 @@
     }
 
     // ----------------------------------------------------------
-    // VIEW MODAL
+    // VIEW CALCULATION (MODAL)
     // ----------------------------------------------------------
     async function viewCalc(id) {
         const res = await fetch(`/calculations/${id}`, {
@@ -122,13 +142,15 @@
     }
 
     // ----------------------------------------------------------
-    // EDIT MODAL
+    // EDIT CALCULATION (MODAL WORKFLOW)
     // ----------------------------------------------------------
     function openEdit(id, type, a, b) {
         editId = id;
+
         document.getElementById("editType").value = type;
         document.getElementById("editA").value = a;
         document.getElementById("editB").value = b;
+
         document.getElementById("editMessage").textContent = "";
         document.getElementById("editModal").style.display = "flex";
     }
@@ -147,6 +169,10 @@
             document.getElementById("editMessage").textContent = "Division by zero not allowed";
             return;
         }
+        if (type === "modulus" && b === 0) {
+            document.getElementById("editMessage").textContent = "Modulus by zero not allowed";
+            return;
+        }
 
         await fetch(`/calculations/${editId}`, {
             method: "PUT",
@@ -159,14 +185,50 @@
 
         closeEditModal();
         loadHistory();
+        loadReportSummary();
     }
 
+    // ----------------------------------------------------------
+    // DELETE CALCULATION
+    // ----------------------------------------------------------
     async function deleteCalc(id) {
         await fetch(`/calculations/${id}`, {
             method: "DELETE",
             headers: { "Authorization": `Bearer ${localStorage.getItem("access_token")}` }
         });
+
         loadHistory();
+        loadReportSummary();
+    }
+
+    // ----------------------------------------------------------
+    // REPORT SUMMARY (ANALYTICS)
+    // Fetches aggregated insights and renders them to UI
+    // ----------------------------------------------------------
+    async function loadReportSummary() {
+        const box = document.getElementById("reportSummary");
+
+        const res = await fetch("/reports/summary", {
+            headers: { "Authorization": `Bearer ${localStorage.getItem("access_token")}` }
+        });
+
+        if (!res.ok) {
+            box.innerHTML = "<p style='color:red;'>Failed to load report summary.</p>";
+            return;
+        }
+
+        const summary = await res.json();
+
+        const byType = Object.entries(summary.by_type)
+            .map(([name, count]) => `${name}: <strong>${count}</strong>`)
+            .join(" | ");
+
+        box.innerHTML = `
+            <p><strong>Total Calculations:</strong> ${summary.total}</p>
+            <p><strong>Count by Operation Type:</strong> ${byType}</p>
+            <p><strong>Average Operand A:</strong> ${summary.avg_a.toFixed(2)}</p>
+            <p><strong>Average Operand B:</strong> ${summary.avg_b.toFixed(2)}</p>
+        `;
     }
 </script>
 
@@ -183,6 +245,9 @@
             <option value="subtract">Subtract</option>
             <option value="multiply">Multiply</option>
             <option value="divide">Divide</option>
+            <option value="power">Power</option>
+            <option value="modulus">Modulus</option>
+            <option value="percentage">Percentage</option>
         </select>
 
         <label>Number A</label>
@@ -197,7 +262,7 @@
 </div>
 
 <!-- ----------------------------------------------------------
-     HISTORY SECTION
+     HISTORY TABLE
 ----------------------------------------------------------- -->
 <div class="dashboard-container">
     <h2 class="dashboard-title">Calculation History</h2>
@@ -217,7 +282,20 @@
     </table>
 </div>
 
-<!-- VIEW MODAL -->
+<!-- ----------------------------------------------------------
+     REPORT SUMMARY SECTION
+----------------------------------------------------------- -->
+<div class="dashboard-container">
+    <h2 class="dashboard-title">Reports Summary</h2>
+
+    <div id="reportSummary" class="report-box">
+        <p>Loading report summary...</p>
+    </div>
+</div>
+
+<!-- ----------------------------------------------------------
+     VIEW MODAL
+----------------------------------------------------------- -->
 <div id="viewModal" class="modal" style="display:none;">
     <div class="dashboard-container">
         <h2>Calculation Details</h2>
@@ -229,7 +307,9 @@
     </div>
 </div>
 
-<!-- EDIT MODAL -->
+<!-- ----------------------------------------------------------
+     EDIT MODAL
+----------------------------------------------------------- -->
 <div id="editModal" class="modal" style="display:none;">
     <div class="dashboard-container">
         <h2>Edit Calculation</h2>
@@ -240,6 +320,9 @@
             <option value="subtract">Subtract</option>
             <option value="multiply">Multiply</option>
             <option value="divide">Divide</option>
+            <option value="power">Power</option>
+            <option value="modulus">Modulus</option>
+            <option value="percentage">Percentage</option>
         </select>
 
         <label>Number A</label>

@@ -1,21 +1,39 @@
 # ----------------------------------------------------------
 # Author: Nandan Kumar
-# Assignment-12 / 13: Calculation Schemas
+# Final Project: Calculation Schemas (Extended Operations)
 # File: app/schemas/cal_schemas.py
 # ----------------------------------------------------------
 # Description:
-# Pydantic schemas for calculation creation, reading, and
-# database serialization. Includes validation for operation
-# type, divide-by-zero protection, and automatic result
-# computation using Pydantic v2 model validators.
+# Updated Pydantic schemas to support extended operations:
+#   • power
+#   • modulus
+#   • percentage  → defined as (a / b) * 100
+#
+# Includes:
+#   • Operation validation
+#   • Zero-division/modulus protection
+#   • Automatic result computation (server-side)
+#
+# Fully aligned with calc_operations.py and UI/E2E expectations.
 # ----------------------------------------------------------
 
 from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, field_validator, model_validator, ValidationInfo
 
-# Allowed operation types
-ALLOWED_TYPES = {"add", "subtract", "multiply", "divide"}
+
+# ----------------------------------------------------------
+# Allowed operation types (EXTENDED)
+# ----------------------------------------------------------
+ALLOWED_TYPES = {
+    "add",
+    "subtract",
+    "multiply",
+    "divide",
+    "power",
+    "modulus",
+    "percentage",
+}
 
 
 # ----------------------------------------------------------
@@ -35,29 +53,51 @@ class CalculationCreate(BaseModel):
             raise ValueError("Unsupported calculation type")
         return v
 
-    # Prevent division by zero
+    # Validate zero-edge cases for divide/modulus/percentage
     @field_validator("b")
-    def validate_division(cls, b: float, info: ValidationInfo):
-        if info.data.get("type") == "divide" and b == 0:
+    def validate_zero_edge_cases(cls, b: float, info: ValidationInfo):
+        op = (info.data.get("type") or "").strip().lower()
+
+        if op in ("divide", "percentage") and b == 0:
             raise ValueError("Division by zero")
+
+        if op == "modulus" and b == 0:
+            raise ValueError("Modulus by zero")
+
         return b
 
-    # Auto-compute result after validation
+    # Automatic result computation
     @model_validator(mode="after")
     def compute_result(self):
-        if self.type == "add":
-            self.result = self.a + self.b
-        elif self.type == "subtract":
-            self.result = self.a - self.b
-        elif self.type == "multiply":
-            self.result = self.a * self.b
-        elif self.type == "divide":
-            self.result = self.a / self.b
+        match self.type:
+            case "add":
+                self.result = self.a + self.b
+
+            case "subtract":
+                self.result = self.a - self.b
+
+            case "multiply":
+                self.result = self.a * self.b
+
+            case "divide":
+                self.result = self.a / self.b
+
+            case "power":
+                self.result = self.a ** self.b
+
+            case "modulus":
+                self.result = self.a % self.b
+
+            case "percentage":
+                # CORRECT FORMULA:
+                # "What percent is A of B?" → (a / b) * 100
+                self.result = (self.a / self.b) * 100
+
         return self
 
 
 # ----------------------------------------------------------
-# Calculation Read Schema (API response)
+# Calculation Read Schema
 # ----------------------------------------------------------
 class CalculationRead(BaseModel):
     id: int
@@ -66,7 +106,7 @@ class CalculationRead(BaseModel):
     b: float
     result: float
     user_id: int
-    created_at: Optional[datetime] = None   
+    created_at: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
 
